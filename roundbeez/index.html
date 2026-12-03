@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ROUND BEEZ</title>
+  <meta name="theme-color" content="#0B1F3A">
+  <meta name="description" content="Brankas akun, materi, dan e-course tim Lentera Fajar Wijaya">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ROUND BEEZ">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0B1F3A; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; }
+    /* Area aman: poni/status bar di atas, garis home iPhone di bawah */
+    #frame { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top); bottom: env(safe-area-inset-bottom); width: 100%; height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border: 0; background: #fff; opacity: 0; transition: opacity .25s; }
+    #frame.ready { opacity: 1; }
+    .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #0B1F3A; z-index: 2; transition: opacity .3s; }
+    .screen.hide { opacity: 0; pointer-events: none; }
+    .mark { width: 76px; height: 76px; border-radius: 20px; background: #0E2747; border: 1px solid rgba(201,162,39,.35); display: flex; align-items: center; justify-content: center; color: #C9A227; font-weight: 800; font-size: 26px; }
+    .title { font-weight: 800; letter-spacing: .08em; font-size: 18px; }
+    .sub { color: rgba(255,255,255,.62); font-size: 14px; max-width: 300px; line-height: 1.45; }
+    .dots { display: inline-flex; gap: 6px; color: #C9A227; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .25; animation: d 1s infinite; }
+    .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes d { 40% { opacity: 1; transform: translateY(-4px); } }
+    .btn { min-height: 44px; padding: 0 22px; border-radius: 10px; border: 0; background: #C9A227; color: #0B1F3A; font-weight: 700; font-size: 15px; cursor: pointer; }
+    /* Ajakan pasang aplikasi */
+    #install { position: fixed; z-index: 5; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: none; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #0B1F3A; color: #fff; box-shadow: 0 8px 30px rgba(0,0,0,.35); border: 1px solid rgba(201,162,39,.4); }
+    #install.show { display: flex; }
+    #install img { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+    #install .txt { flex: 1; font-size: 13px; line-height: 1.4; color: rgba(255,255,255,.8); } #install .txt b { color: #fff; display: block; font-size: 14px; }
+    #install .x { background: none; border: 0; color: rgba(255,255,255,.6); font-size: 22px; width: 32px; height: 32px; cursor: pointer; }
+    .share-ico { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+  </style>
+</head>
+<body>
+  <div class="screen" id="splash">
+    <div class="mark">RB</div><div class="title">ROUND BEEZ</div>
+    <span class="dots"><i></i><i></i><i></i></span>
+    <div class="sub" id="slow" hidden>Koneksi agak lambat, masih memuat…</div>
+  </div>
+  <div class="screen hide" id="offline">
+    <div class="mark">RB</div><div class="title">Tidak ada koneksi</div>
+    <div class="sub">ROUND BEEZ butuh internet. Data brankas tidak disimpan di HP demi keamanan.</div>
+    <button class="btn" id="retry">Coba lagi</button>
+  </div>
+
+  <iframe id="frame" title="ROUND BEEZ" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+  <div id="install" role="dialog" aria-live="polite">
+    <img src="icons/icon-192.png" alt="">
+    <div class="txt" id="install-txt"></div>
+    <button class="btn" id="install-btn" hidden>Pasang</button>
+    <button class="x" id="install-x" aria-label="Tutup">×</button>
+  </div>
+
+  <script>
+    'use strict';
+    // ====== GANTI HANYA JIKA LINK WEB APP BERUBAH ======
+    const APP_URL = 'https://script.google.com/macros/s/AKfycbwEHqThQGG8_xsGCUmKulnsBmKRXuLRlysHDiO6U929sdk9KlMXFmSU0wEBJIzvb-BQow/exec';
+
+    const $ = id => document.getElementById(id);
+    const frame = $('frame');
+    let loaded = false, slowT;
+
+    function load() {
+      if (!navigator.onLine) { $('offline').classList.remove('hide'); $('splash').classList.add('hide'); return; }
+      $('offline').classList.add('hide'); $('splash').classList.remove('hide'); $('slow').hidden = true;
+      loaded = false; frame.classList.remove('ready');
+      clearTimeout(slowT); slowT = setTimeout(() => { if (!loaded) $('slow').hidden = false; }, 8000);
+      frame.src = APP_URL;
+    }
+    frame.addEventListener('load', () => {
+      if (!frame.src) return;
+      loaded = true; clearTimeout(slowT);
+      frame.classList.add('ready'); $('splash').classList.add('hide');
+    });
+    $('retry').addEventListener('click', load);
+    window.addEventListener('online', () => { if (!loaded) load(); });
+    window.addEventListener('offline', () => { if (!loaded) load(); });
+    load();
+
+    // ====== Service worker (kulit aplikasi saja) ======
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+    // ====== Ajakan pasang ke layar utama ======
+    const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isSafari = /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent);
+    const dismissed = () => Number(store.get('rb_install_x') || 0) > Date.now() - 7 * 86400000;
+    function showInstall(html, withBtn) {
+      if (standalone || dismissed()) return;
+      $('install-txt').innerHTML = html; $('install-btn').hidden = !withBtn;
+      setTimeout(() => $('install').classList.add('show'), 2500);
+    }
+    $('install-x').addEventListener('click', () => { $('install').classList.remove('show'); store.set('rb_install_x', String(Date.now())); });
+
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', e => {   // Android / Chrome desktop
+      e.preventDefault(); deferred = e;
+      showInstall('<b>Pasang ROUND BEEZ</b>Buka langsung dari layar utama, layar penuh.', true);
+    });
+    $('install-btn').addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null;
+      $('install').classList.remove('show');
+    });
+    window.addEventListener('appinstalled', () => $('install').classList.remove('show'));
+    if (isIOS && !standalone) {
+      const share = '<svg class="share-ico" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+      showInstall(isSafari
+        ? '<b>Pasang di iPhone</b>Ketuk ' + share + ' Bagikan, lalu <b style="display:inline">Tambah ke Layar Utama</b>.'
+        : '<b>Pasang di iPhone</b>Buka link ini di <b style="display:inline">Safari</b>, lalu Bagikan → Tambah ke Layar Utama.', false);
+    }
+  </script>
+</body>
+</html>
