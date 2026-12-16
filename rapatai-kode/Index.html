@@ -311,7 +311,7 @@ async function diskusi(id,run,sampai){
  }
 /* Bos minta tabel/file: satu orang saja yang menyusun, setelah diskusi */
  const tanya=(c.msgs.filter(m=>m.who==="bos").pop()||{}).text||"";
- if(!run.batal&&/\b(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i.test(tanya)&&/\b(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i.test(tanya)){
+ if(!run.batal&&/\b(di)?(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i.test(tanya)&&/\b(di)?(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|mana|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i.test(tanya)){
   const penyusun=[c.members.includes("sari")?"sari":"",...debat,...c.members].find(k=>k&&D.kontak[k]&&!off(k)&&D.kontak[k].mode!=="tag");
   if(penyusun)await bicara(id,run,penyusun,"Bikin file yang Bos minta, pakai hasil obrolan barusan.");
  }
@@ -390,7 +390,7 @@ function dialog(judul,build,onOk,okText,extra,d=$("dlg")){
  row.append(no,ok);d.append(row);
  if(!d.open){if(samping){d.show();$("app").classList.add("info")}else d.showModal()}
 }
-function tutupInfo(){const d=$("side");if(d.open)d.close();$("app").classList.remove("info")}
+function tutupInfo(){const d=$("side");if(d.open)d.close();$("app").classList.remove("info");if(document.activeElement===$("btnHead"))$("btnHead").blur()}
 /* info kontak dan grup di panel kanan */
 const panel=id=>{tutupInfo();const d=$("side");return{d,foto:x=>x.append(paintAv(el("span","av besar"),id))}};
 const alertIn=(d,t)=>d.append(el("div","note",t));

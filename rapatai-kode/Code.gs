@@ -262,10 +262,10 @@ function gambarTerbaru_(pesan) {
 }
 
 /* ---------- tabel, Excel, PowerPoint: AI mengirim datanya, file dibuat di HP ---------- */
-const BENDA_BERKAS = /\b(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i;
-const KERJA_BERKAS = /\b(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i;
+const BENDA_BERKAS = /\b(di)?(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i;
+const KERJA_BERKAS = /\b(di)?(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|mana|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i;
 const mintaBerkas_ = t => BENDA_BERKAS.test(t) && KERJA_BERKAS.test(t);
-const CARA_BERKAS = '\n\nKalau Bos memang minta dibuatkan tabel atau file (kalau cuma ngomongin, jawab biasa): tulis 1-2 kalimat pengantar, lalu di baris PALING AKHIR satu blok JSON sebaris diawali "BERKAS: ". Tabel atau Excel: BERKAS: {"format":"tabel","judul":"...","kolom":["..."],"baris":[["...",0]]} . PowerPoint: BERKAS: {"format":"ppt","judul":"...","slide":[{"judul":"...","poin":["..."]}]} . Maksimal 12 kolom, 100 baris, 20 slide. Angka tulis sebagai angka. Kalau datanya belum ada, kosongkan atau tulis "isi sendiri", jangan ngarang.';
+const CARA_BERKAS = '\n\nAplikasi ini BISA menampilkan tabel dan bikin file Excel atau PowerPoint. Jangan pernah bilang nggak bisa; kalau di obrolan sebelumnya ada yang bilang nggak bisa, itu keliru. Hanya kalau Bos minta tabel atau file: tulis 1-2 kalimat pengantar, lalu di baris PALING AKHIR satu blok JSON sebaris diawali "BERKAS: ". Tabel atau Excel: BERKAS: {"format":"tabel","judul":"...","kolom":["..."],"baris":[["...",0]]} . PowerPoint: BERKAS: {"format":"ppt","judul":"...","slide":[{"judul":"...","poin":["..."]}]} . Maksimal 12 kolom, 100 baris, 20 slide. Angka tulis sebagai angka. Kalau datanya belum ada, kosongkan atau tulis "isi sendiri", jangan ngarang.';
 function dokumen_(j) {
   const teks = v => String(v == null ? '' : v).slice(0, 500);
   const d = { format: j.format === 'ppt' ? 'ppt' : 'tabel', judul: teks(j.judul || 'Tanpa judul').slice(0, 80) };
@@ -279,6 +279,21 @@ function dokumen_(j) {
   }
   if (JSON.stringify(d).length > 40000) throw new Error('datanya kebanyakan, minta dipecah');
   return d;
+}
+/* ambil satu objek JSON utuh setelah penanda, tanpa ikut menelan blok lain (mis. JADWAL) */
+function ambilJson_(teks, tanda) {
+  const m = new RegExp('\\**' + tanda + ':\\**[\\s`]*(?:json)?\\s*\\{').exec(teks);
+  if (!m) return null;
+  const awal = m.index + m[0].length - 1;
+  let dalam = 0, kutip = false;
+  for (let i = awal; i < teks.length; i++) {
+    const h = teks[i];
+    if (kutip) { if (h === '\\') i++; else if (h === '"') kutip = false; }
+    else if (h === '"') kutip = true;
+    else if (h === '{') dalam++;
+    else if (h === '}' && !--dalam) return { json: teks.slice(awal, i + 1), sisa: (teks.slice(0, m.index).trim() + '\n' + teks.slice(i + 1).replace(/^[\s`]+/, '')).trim() };
+  }
+  return { json: null, sisa: teks.slice(0, m.index).trim() };
 }
 const ringkasDok_ = d => !d ? '' : ' [sudah kirim ' + (d.format === 'ppt' ? 'PowerPoint "' + d.judul + '": ' + d.slide.map(x => x.judul).join('; ') : 'tabel "' + d.judul + '" (' + d.baris.length + ' baris): ' + [d.kolom].concat(d.baris).map(r => r.join(' | ')).join(' / ')).slice(0, 700) + ']';
 
@@ -315,7 +330,8 @@ function susun_(chat, id, k, pesan, tugas) {
     '\nJam tanya harian sekarang: ' + (props_().getProperty('JAM') || 'belum diatur, tanyain Bos enaknya jam berapa') + '.';
   if (!g) t += '\n\nKalau pesan TERAKHIR Bos minta ubah nama, peran, atau sifat lo, taruh di baris paling akhir: ATUR: {"nama":"","peran":"","sifat":""} (isi yang berubah aja).';
   const tanya = (pesan.filter(m => m.who === 'bos').slice(-1)[0] || {}).text || '';
-  if (mintaBerkas_(tanya)) t += !g || /^(Bos nge-tag|Bikin file)/.test(tugas) ? CARA_BERKAS : '\nJangan bikin tabel atau file di giliran ini, nanti ada satu orang yang nyusun.';
+  if (!g || /^(Bos nge-tag|Bikin file)/.test(tugas)) t += CARA_BERKAS;
+  else if (BENDA_BERKAS.test(tanya)) t += '\nAplikasi ini bisa kirim tabel dan file, tapi itu tugas satu orang. Jangan bikin di giliran ini.';
   return t + memori_(chat, pesan, jatah.memori) + '\n\nObrolan:\n' + riwayat_(pesan, k, jatah.riwayat) + '\n\nSekarang: ' + tugas;
 }
 
@@ -338,11 +354,12 @@ function balas(token, chat, id, tugas, sampai, kutip) {
     return { pesan: pamit_(p, chat, anggota, k, Date.now() + e.tunggu * 1000), offline: offline_() };
   }
   let teks = r.text; const info = []; let dok = null;
-  teks = teks.replace(/\n?[ \t]*\**BERKAS:\**[\s`]*(?:json)?\s*(\{[\s\S]*\})[\s`]*$/, (_, j) => {
-    try { dok = dokumen_(JSON.parse(j)); } catch (e) { info.push('File gagal dibuat (' + e.message + '). Minta ulang aja.'); }
-    return '';
-  });
-  if (/\**BERKAS:\**[\s`]*(json)?\s*\{/.test(teks)) { teks = teks.slice(0, teks.search(/\**BERKAS:/)).trim(); info.push('Data filenya kepotong. Minta ulang, kalau bisa lebih sedikit barisnya.'); }
+  const f = ambilJson_(teks, 'BERKAS');
+  if (f) {
+    teks = f.sisa;
+    if (!f.json) info.push('Data filenya kepotong. Minta ulang, kalau bisa lebih sedikit barisnya.');
+    else try { dok = dokumen_(JSON.parse(f.json)); } catch (e) { info.push('File gagal dibuat (' + e.message + '). Minta ulang aja.'); }
+  }
   teks = blok_(teks, c, id, grup_()[chat], info) || (dok ? 'Ini, Bos.' : 'Siap, Bos.');
   const pesan = [catat_(chat, id, teks, kutip, dok ? { dok: dok } : null)];
   if (c.mode === 'sekretaris') tambah_('Memori', [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), chat, teks.slice(0, 3000)]);
