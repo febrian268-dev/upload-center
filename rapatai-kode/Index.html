@@ -89,6 +89,15 @@ aside{background:var(--panel);border-right:1px solid var(--line)}
 .dok th{background:var(--me)}
 .tombol{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tombol button{font-size:13px;border-radius:16px;padding:4px 14px}
 .dok small{color:var(--mute)}
+.sumber{white-space:normal;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.sumber>b{font-size:12px;color:var(--mute)}
+.sumber a{display:block;padding:5px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line);font-size:13px}
+.sumber a:first-of-type{border-top:0}
+.sumber a:hover span{text-decoration:underline}
+.sumber small{display:block;color:var(--mute);font-size:11.5px}
+.baris-orang{display:flex;align-items:center;gap:8px}
+.baris-orang .orang{flex:1;min-width:0}
+.baris-orang>button:last-child{flex:none;font-size:12px;border-radius:14px;padding:3px 10px}
 .media{margin:4px 0;white-space:normal}
 .media img,.media video{display:block;max-width:100%;max-height:320px;border-radius:8px}
 .media small{color:var(--mute)}
@@ -243,17 +252,22 @@ function kartuDok(d,id){
  if(!ppt)tombol("Salin tabel",async b=>{await navigator.clipboard.writeText([d.kolom,...d.baris].map(r=>r.join("\t")).join("\n"));b.textContent="Tersalin"});
  k.append(a);return k;
 }
+function kartuSumber(x){
+ const w=el("div","sumber");w.append(el("b",null,"Sumber"));
+ for(const a of x){if(!/^https?:\/\//i.test(a.url))continue;const l=document.createElement("a");l.href=a.url;l.target="_blank";l.rel="noopener noreferrer";l.append(el("span",null,a.judul),el("small",null,a.url.split("/")[2]));w.append(l)}
+ return w;
+}
 function bubble(c,m){
  const me=m.who==="bos",line=el("div","line"+(me?" me":"")),d=el("div","m"+(me?" me":""));
  if(!me&&c.type==="group"){line.append(paintAv(el("span","av s"),m.who));const n=el("b","n",nama(m.who));n.style.color=D.kontak[m.who]?D.kontak[m.who].warna:"var(--acc)";d.append(n)}
  if(m.q)d.append(el("div","q",m.q));
  if(m.b){d.append(m.node||(m.node=buatMedia(m)));if(!m.b.baca)d.append(el("small","kunci","🔒 Tidak dibaca AI"))}
- d.append(el("span",null,m.text));if(m.d)d.append(kartuDok(m.d,cur));
+ d.append(el("span",null,m.text));if(m.d)d.append(kartuDok(m.d,cur));if(m.s)d.append(kartuSumber(m.s));
  d.append(el("time",null,m.kirim?"mengirim…":jam(m.t)));line.dataset.id=m.id;line.append(d);return line;
 }
 function head(){
  const c=D.chats[cur];paintAv($("hav"),cur);$("name").textContent=title(cur);
- const st=status(cur);$("sub").textContent=st||(c.type==="dm"?(off(cur)?"offline sampai "+jam(off(cur)):"online"):c.members.map(k=>nama(k)+(off(k)?" (off)":"")).join(", "));
+ const st=status(cur);$("sub").textContent=st||(c.type==="dm"?(off(cur)?"offline sampai "+jam(off(cur)):"online"):c.members.map(k=>nama(k)+(diam(cur,k)?" (diam)":off(k)?" (off)":"")).join(", "));
  $("sub").className=st?"typing-on":"";$("btnStop").hidden=!runs[cur];$("btnSimpul").hidden=c.type!=="group"||!c.msgs.length;$("btnSimpul").disabled=!!runs[cur];
 }
 function draw(bottom){
@@ -273,11 +287,12 @@ const refresh=id=>{if(!D.chats[id])return;if(id===cur)draw();drawList()};
 function open(id){if(id!==cur){pasangLampiran(null);tutupCari()}tutupInfo();cur=id;delete unread[id];$("app").classList.add("chat");draw(true);drawList()}
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
 let antrean=Promise.resolve();
-async function bicara(id,run,k,tugas,sampai,kutip){
- if(off(k)||run.batal)return false;
+const diam=(id,k)=>(D.chats[id].diam||[]).includes(k);
+async function bicara(id,run,k,tugas,sampai,kutip,cariWeb){
+ if(off(k)&&!cariWeb||diam(id,k)||run.batal)return false;
  run.typing.add(k);refresh(id);
  try{
-  let r=await api("balas",id,k,tugas,sampai||"",kutip||"");
+  let r=cariWeb?await api("cari",id,k,sampai||""):await api("balas",id,k,tugas,sampai||"",kutip||"");
   for(let coba=0;r.tunggu&&coba<2;coba++){await tidur(r.tunggu*1000);if(run.batal)return false;r=await api("balas",id,k,tugas,sampai||"",kutip||"")}
   if(r.tunggu){note(nama(k)+" kena batas per menit, coba lagi bentar.",id);return false}
   if(r.offline)D.offline=r.offline;
@@ -293,6 +308,9 @@ async function bicara(id,run,k,tugas,sampai,kutip){
   return r.pesan.length>0;
  }finally{run.typing.delete(k);refresh(id)}
 }
+/* Bos minta cari/link/referensi -> satu orang cari di web */
+const MINTA_CARI=/\b(di)?(cari(in|kan)\w*|googling|browsing|search\w*|riset(in|kan))\b|\b(cari|cek|riset)\b.{0,40}\b(link|tautan|referensi|sumber|artikel|berita|tren|contoh|web|internet|google)(nya)?\b|\b(kirim|minta|mana|butuh|kasih|bagi|share|serta(in|kan))\w*\b.{0,40}\b(link|tautan|referensi|sumber|artikel)(nya)?\b|\b(link|tautan|referensi|sumber)(nya)?\s+(mana|dong)\b/i;
+const mintaCari=(t,k)=>MINTA_CARI.test(t)&&(D.kontak[k].mode!=="asisten"||/\b(web|internet|google|googling|link|tautan)\b/i.test(t));
 function berhenti(id){if(runs[id]){runs[id].batal=true;delete runs[id]}}
 async function jalankan(id,fn){
  berhenti(id);const run=runs[id]={batal:false,typing:new Set()};refresh(id);
@@ -302,21 +320,50 @@ async function jalankan(id,fn){
 const cari=(c,mode)=>c.members.filter(k=>D.kontak[k]&&D.kontak[k].mode===mode);
 async function diskusi(id,run,sampai){
  const c=D.chats[id],debat=cari(c,"debat");
- const antri=[...debat],kerja=async()=>{while(antri.length&&!run.batal)await bicara(id,run,antri.shift(),"Jawab pesan terakhir Bos dari sudut lo sendiri.",sampai)};
+ const antri=[...debat];
+ const minta=(c.msgs.filter(m=>m.who==="bos").pop()||{}).text||"";
+ if(MINTA_CARI.test(minta)){
+  const hidup=c.members.filter(k=>D.kontak[k]&&!diam(id,k)&&D.kontak[k].mode!=="tag");
+  const pencari=hidup.find(k=>/riset|research/i.test(D.kontak[k].peran))||hidup.find(k=>D.kontak[k].mode==="debat")||hidup[0];
+  if(pencari){await bicara(id,run,pencari,"","","",true);const j=antri.indexOf(pencari);if(j>=0)antri.splice(j,1);sampai=""}
+ }
+ let ke=0;
+ const kerja=async()=>{while(antri.length&&!run.batal){const boleh=ke++>1;await bicara(id,run,antri.shift(),"Jawab pesan terakhir Bos dari sudut lo sendiri. Maksimal 3 kalimat kecuali diminta data atau tabel."+(boleh?" Kalau nggak ada hal baru buat ditambahin, balas persis: LEWAT":""),sampai)}};
  await Promise.all([kerja(),kerja()]);
  let n=0;
  while(!run.batal&&n<D.opsi.debat){
   const g=await api("giliran",id);if(!g.length)break;
-  for(const k of g){if(run.batal||n>=D.opsi.debat)break;const t=c.msgs[c.msgs.length-1];await bicara(id,run,k,"Bales temen lo: setujui atau bantah, kasih alasan, jangan ngulang.","",t&&t.who!=="bos"&&t.who!==k?nama(t.who)+": "+t.text.slice(0,90):"");n++}
+  for(const k of g){if(run.batal||n>=D.opsi.debat)break;const t=c.msgs[c.msgs.length-1];await bicara(id,run,k,"Bales temen lo cuma kalau punya hal BARU: bantahan, risiko, data, atau langkah konkret. Kalau cuma setuju atau ngulang, balas persis: LEWAT","",t&&t.who!=="bos"&&t.who!==k?nama(t.who)+": "+t.text.slice(0,90):"");n++}
  }
 /* Bos minta tabel/file: satu orang saja yang menyusun, setelah diskusi */
  const tanya=(c.msgs.filter(m=>m.who==="bos").pop()||{}).text||"";
  if(!run.batal&&/\b(di)?(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i.test(tanya)&&/\b(di)?(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|mana|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i.test(tanya)){
-  const penyusun=[c.members.includes("sari")?"sari":"",...debat,...c.members].find(k=>k&&D.kontak[k]&&!off(k)&&D.kontak[k].mode!=="tag");
+  const penyusun=[c.members.includes("sari")?"sari":"",...debat,...c.members].find(k=>k&&D.kontak[k]&&!off(k)&&!diam(id,k)&&D.kontak[k].mode!=="tag");
   if(penyusun)await bicara(id,run,penyusun,"Bikin file yang Bos minta, pakai hasil obrolan barusan.");
  }
  for(const k of cari(c,"kritik"))await bicara(id,run,k,"Lo nggak ikut debat. Bedah hasil obrolan: kenapa begini, gimana kalau..., kemungkinan ke depan, dan apa yang harus disiapin.");
- if(D.opsi.simpul)for(const k of cari(c,"sekretaris"))await bicara(id,run,k,"Simpulin buat Bos: keputusan atau rekomendasi, beda pendapat, maksimal 3 langkah, dan yang belum diketahui.");
+ if(D.opsi.simpul)for(const k of cari(c,"sekretaris"))await bicara(id,run,k,"Simpulin buat Bos: rekomendasi, beda pendapat, maksimal 3 langkah, dan yang belum diketahui. Pisahin mana yang Bos putusin sendiri dan mana yang masih usulan. Jangan bikin jadwal rapat, tenggat, atau komitmen yang Bos nggak pernah sebut.");
+}
+/* "Raka off dulu", "@Gemi diem", "semua off kecuali Sari", "Gemi on lagi" */
+const AKHIRAN="(?:\\s+(?:dulu|aja|ya|dong|deh|lagi|sana))*\\s*(?=$|[.,!\\n])";
+function perintahDiam(c,teks){
+ const orang=c.members.filter(k=>D.kontak[k]);if(!orang.length)return null;
+ const esc=t=>t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+ const satu="@?(?:"+[...orang.map(k=>esc(nama(k))),"semua(?:nya)?"].sort((a,b)=>b.length-a.length).join("|")+")";
+ const daftar="("+satu+"(?:\\s*(?:,|dan|sama|&)\\s*"+satu+")*)";
+ const kecuali="(?:\\s+(?:kecuali|selain)\\s+("+satu+"(?:\\s*(?:,|dan|sama|&)\\s*"+satu+")*))?";
+ const t=teks.toLowerCase().trim();
+ let m=t.match(new RegExp("^"+daftar+"\\s+(?:(off|diem|diam|mute)|(on|aktif|unmute))"+kecuali+AKHIRAN)),ya,siapa,bukan;
+ if(m){siapa=m[1];ya=!!m[2];bukan=m[4]}
+ else{m=t.match(new RegExp("^(?:(off(?:in)?|mute|diemin|diamkan|matiin)|(on|unmute|aktifin|aktifkan|nyalain))\\s+"+daftar+kecuali+AKHIRAN));if(!m)return null;ya=!!m[1];siapa=m[3];bukan=m[4]}
+ const kena=x=>orang.filter(k=>new RegExp("(^|[\\s,&@])"+esc(nama(k))+"($|[\\s,&])").test(x||""));
+ let ids=/\bsemua(nya)?\b/.test(siapa)?orang:kena(siapa);
+ const sisakan=kena(bukan);ids=ids.filter(k=>!sisakan.includes(k));
+ return ids.length?{ids,ya,hanya:t.slice(m[0].length).replace(/^[\s.,!]+/,"")===""}:null;
+}
+async function aturDiam(id,ids,ya){
+ D.chats[id].diam=await api("diamkan",id,ids,ya);
+ note(ya?ids.map(nama).join(", ")+" didiamkan di grup ini. Ketik \""+nama(ids[0])+" on\" kalau mau diaktifkan lagi.":ids.map(nama).join(", ")+" aktif lagi.",id);
 }
 function kirim(text,f){
  const id=cur,c=D.chats[id];
@@ -330,10 +377,15 @@ function kirim(text,f){
   if(f&&!f.baca&&!text){note("File tersimpan dan tidak dibaca AI.",id);return refresh(id)}
   refresh(id);
   const lapor=k=>{if(off(k))note(nama(k)+" lagi offline sampai "+jam(off(k)),id)};
-  if(c.type==="dm"){lapor(id);return bicara(id,run,id,"Bales pesan terakhir Bos.")}
+  if(c.type==="dm"){if(mintaCari(text,id))return bicara(id,run,id,"",temp.id,"",true);lapor(id);return bicara(id,run,id,"Bales pesan terakhir Bos.")}
+  const atur=f?null:perintahDiam(c,text);
+  if(atur){await aturDiam(id,atur.ids,atur.ya);if(atur.hanya)return}
   const kecil=text.toLowerCase();
   const tag=c.members.filter(k=>kecil.includes("@"+nama(k).toLowerCase())||(D.kontak[k].mode==="tag"&&kecil.includes("@hr")));
-  if(tag.length){for(const k of tag){lapor(k);await bicara(id,run,k,"Bos nge-tag lo. Jawab.")}return}
+  if(tag.length){let dicari=false;for(const k of tag){
+    if(diam(id,k)){note(nama(k)+" lagi lo diamkan. Ketik \""+nama(k)+" on\" dulu.",id);continue}
+    if(!dicari&&mintaCari(text,k)){dicari=true;await bicara(id,run,k,"",temp.id,"",true);continue}
+    lapor(k);await bicara(id,run,k,"Bos nge-tag lo. Jawab.")}return}
   await diskusi(id,run,temp.id);
  });
 }
@@ -421,7 +473,10 @@ function bukaInfo(){
    if(u){const e=document.createElement(video?"video":"img");e.src=u;t.append(e)}else t.textContent=video?"🎬":"📷";
    t.onclick=()=>{tutupInfo();tutupCari();draw();const n=$("msgs").querySelector('[data-id="'+m.id+'"]');if(n)n.scrollIntoView({block:"center"})};g.append(t)}bm.append(g)}
  const w=select(bagian(d,"Warna aplikasi"),"Berlaku di perangkat ini",TEMA,tema);w.onchange=()=>pakaiTema(w.value);
- if(grup){const b=bagian(d,c.members.length+" anggota");for(const m of c.members)b.append(barisOrang(m,D.kontak[m].peran+(off(m)?" · offline":"")))}
+ if(grup){const b=bagian(d,c.members.length+" anggota");for(const m of c.members){
+   const r=el("div","baris-orang"),mati=diam(id,m),t=el("button",null,mati?"Aktifkan":"Diamkan");t.type="button";
+   t.onclick=async()=>{t.disabled=true;try{await aturDiam(id,[m],!mati);head();if($("side").open){const g=$("side").scrollTop;bukaInfo();$("side").scrollTop=g}}catch(e){t.disabled=false;note(e.message,id)}};
+   r.append(barisOrang(m,D.kontak[m].peran+(mati?" · didiamkan":off(m)?" · offline":"")),t);b.append(r)}}
  else{const ikut=Object.keys(D.chats).filter(g=>D.chats[g].type==="group"&&D.chats[g].members.includes(id));if(ikut.length){const b=bagian(d,"Ikut di grup");for(const g of ikut){const t=el("button","orang",D.chats[g].name);t.type="button";t.onclick=()=>{open(g);$("app").classList.add("chat")};b.append(t)}}}
  d.show();$("app").classList.add("info");d.scrollTop=0;
 }
@@ -462,7 +517,7 @@ menu("btnMenu","menu");menu("btnBaru","menu");menu("btnMenuChat","menuChat");
 document.addEventListener("click",tutupMenu);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")tutupMenu()});
 $("side").onkeydown=e=>{if(e.key==="Escape")tutupInfo()};
-$("btnDel").onclick=()=>{const id=cur;dialog("Bersihkan chat ini?",d=>{d.append(el("p",null,"Chat hilang dari layar. Catatan rapat tetap diingat dan barisnya tetap ada di spreadsheet."))},async()=>{berhenti(id);await api("bersihkan",id);D.chats[id].msgs=[];delete notes[id];draw(true);drawList()},"Bersihkan")};
+$("btnDel").onclick=()=>{const id=cur;dialog("Bersihkan chat ini?",d=>{d.append(el("p",null,"Chat hilang dari layar. Barisnya tetap ada di spreadsheet."));const l=el("label","c"),c=el("input");c.type="checkbox";l.append(c,el("span",null,"Lupakan juga catatan rapat chat ini (AI nggak akan ingat lagi)"));d.append(l);return()=>c.checked},async lupa=>{berhenti(id);await api("bersihkan",id,!!lupa);D.chats[id].msgs=[];delete notes[id];draw(true);drawList()},"Bersihkan")};
 $("btnSet").onclick=()=>dialog("Pengaturan",d=>{
  const w=select(d,"Warna aplikasi (di perangkat ini)",TEMA,tema);w.onchange=()=>pakaiTema(w.value);
  const p=text(d,"Tentang kamu (dibaca semua kontak). Jangan isi sandi atau data pelanggan.",D.profil,6000,6);
