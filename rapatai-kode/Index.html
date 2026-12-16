@@ -27,89 +27,138 @@ button:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-columns:320px 1fr;height:100%}
-aside,main{display:flex;flex-direction:column;min-height:0;min-width:0}
+:root{--wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%2300000012' stroke-width='1.500' stroke-linecap='round'%3E%3Cpath d='M12 14h26v16H24l-7 6v-6h-5zM70 62h30v18H86l8 7-16-7h-8zM84 14l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM18 76a12 12 0 1 0 .1 0M52 44h8M56 40v8M40 100q6-8 12 0t12 0'/%3E%3C/svg%3E");--sub:#f4ede7}
+@media (prefers-color-scheme:dark){:root{--wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23ffffff0d' stroke-width='1.500' stroke-linecap='round'%3E%3Cpath d='M12 14h26v16H24l-7 6v-6h-5zM70 62h30v18H86l8 7-16-7h-8zM84 14l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM18 76a12 12 0 1 0 .1 0M52 44h8M56 40v8M40 100q6-8 12 0t12 0'/%3E%3C/svg%3E");--sub:#2a2321;--panel:#171312;--bg:#0f0c0b}}
+#app{display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:100%;height:100%}
+#app.info{grid-template-columns:360px minmax(0,1fr) 380px}
+aside,main{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
 aside{background:var(--panel);border-right:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
-.top h1{font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top button{white-space:nowrap;flex:none}
-aside .top{gap:6px;padding:10px 8px}
-aside .top button{padding:5px 8px;font-size:13px}
-.top #btnHead{flex:1;min-width:0;flex-shrink:1;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:60px;background:var(--bar);color:#fff;border-bottom:2px solid var(--gold)}
+.top h1{font-size:19px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top svg.logo{flex:none;width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1px #ffffff55}
+.ikon{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent}
+.ikon:hover{background:#8883}
+.menu{position:absolute;top:56px;right:10px;z-index:8;display:flex;flex-direction:column;min-width:190px;padding:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006}
+.menu[hidden]{display:none}
+.menu button{border:0;background:none;color:var(--ink);text-align:left;padding:10px 12px;border-radius:8px}
+.menu button:hover{background:var(--sub)}
+.kotak-cari{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:0 14px;background:var(--sub);border-radius:20px;color:var(--mute)}
+.kotak-cari input{flex:1;min-width:0;border:0;background:none;padding:8px 0;outline:0;color:var(--ink)}
+.kotak-cari:focus-within{box-shadow:0 0 0 2px var(--acc)}
+#saring{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px}
+#saring button{border-radius:16px;padding:3px 12px;font-size:13px;color:var(--mute);background:transparent}
+#saring button.on{background:var(--me);color:var(--ink);border-color:transparent;font-weight:600}
 #list{overflow:auto;flex:1}
-.item{display:flex;gap:10px;align-items:center;width:100%;border:0;border-radius:0;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
-.item.on{background:var(--me)}
-.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:21px;overflow:hidden}
-.av img{width:100%;height:100%;object-fit:cover}
+.item{display:flex;gap:12px;align-items:center;width:100%;border:0;border-radius:0;text-align:left;padding:10px 12px;background:transparent}
+.item:hover{background:var(--sub)}.item.on{background:var(--me)}
+.isi{min-width:0;flex:1;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:-10px}
+.baris{display:flex;gap:8px;align-items:center}
+.baris b,.baris small{flex:1;min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.baris time{flex:none;font-size:11.5px;color:var(--mute)}
+.item small,#sub{color:var(--mute);font-size:12.5px}
+.badge{flex:none;min-width:19px;text-align:center;background:var(--gold);color:#2a1a00;border-radius:10px;font-size:11px;font-style:normal;font-weight:700;padding:1px 6px}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;overflow:hidden}
 .av.s{width:28px;height:28px;font-size:15px;align-self:flex-start}
-.line{display:flex;gap:6px;max-width:min(680px,92%)}
+#btnHead{flex:1;min-width:0;border:0;background:none;color:#fff;text-align:left;padding:0;line-height:1.3;overflow:hidden}
+#who b,#sub,#name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top #sub{color:#ffffffcc}.typing-on{color:var(--acc)!important}.top .typing-on{color:#ffe08a!important}
+.top .ikon{color:#fff}
+#cariChat{margin-top:8px}#cariChat[hidden]{display:none}
+#msgs{flex:1;overflow:auto;padding:12px 5%;display:flex;flex-direction:column;gap:3px;background:var(--bg) var(--wall)}
+.hari{align-self:center;margin:10px 0 6px;padding:3px 12px;border-radius:8px;background:var(--panel);color:var(--mute);font-size:12px;box-shadow:0 1px 2px #0002}
+.line{display:flex;gap:6px;max-width:min(640px,90%);margin-top:5px;flex:none}
 .line.me{align-self:flex-end;justify-content:flex-end}
-.line .m{max-width:100%;min-width:0}
-.q{border-left:3px solid var(--acc);background:var(--bg);border-radius:6px;padding:2px 8px;margin:3px 0;font-size:12.5px;color:var(--mute);max-height:40px;overflow:hidden}
-.m time{display:block;text-align:right;font-size:10.5px;color:var(--mute)}
+.m{position:relative;min-width:0;max-width:100%;background:var(--panel);border-radius:0 10px 10px 10px;padding:6px 10px 5px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0003}
+.m.me{background:var(--me);border-radius:10px 0 10px 10px}
+.m::before{content:"";position:absolute;top:0;left:-7px;border-top:9px solid var(--panel);border-left:7px solid transparent}
+.m.me::before{left:auto;right:-7px;border-top-color:var(--me);border-left:0;border-right:7px solid transparent}
+.m b.n{display:block;font-size:12.5px}
+.m time{float:right;margin:6px 0 0 10px;font-size:10.5px;color:var(--mute);line-height:1}
+.q{border-left:3px solid var(--acc);background:#8881;border-radius:6px;padding:2px 8px;margin:3px 0;font-size:12.5px;color:var(--mute);max-height:40px;overflow:hidden}
 .dots{display:flex;gap:4px;padding:6px 2px}
-.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:dot 1.2s infinite}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:dot 1.200s infinite}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
-.badge{background:var(--gold);color:#2a1a00;border-radius:10px;font-size:11px;padding:1px 7px;font-style:normal}
-dialog{max-height:90vh;overflow:auto}
-dialog select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px;margin-bottom:10px;font:inherit}
-dialog .l{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
-#btnHead{min-width:0;border:0;background:none;text-align:left;padding:0;line-height:1.3}
-.item div{min-width:0;flex:1}
-.item b,.item small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item small,#sub{color:var(--mute);font-size:12px}
-.typing-on{color:var(--acc)!important}
-#back{display:none}
-#who{flex:1;min-width:0}
-#who b,#sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.m{background:var(--panel);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
-.m.me{align-self:flex-end;background:var(--me);border-radius:14px 4px 14px 14px}
-.m b.n{display:block;font-size:12.5px}
-.m a{display:block;font-size:12px;color:var(--acc)}
-.note{align-self:center;color:var(--warn);font-size:13px;text-align:center;max-width:520px}
-.empty{margin:auto;color:var(--mute);text-align:center;max-width:360px}
-#tools{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px 0;align-items:center}
-#tools label{font-size:13px;color:var(--mute);display:flex;gap:4px;align-items:center}
-#form{display:flex;gap:8px;padding:8px 12px 12px;align-items:flex-end}
-#inp{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 12px;max-height:140px}
-dialog{margin:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px;width:min(440px,92vw)}
-dialog::backdrop{background:#0008}
-dialog h2{font-size:16px;margin-bottom:8px}
-dialog input[type=text],dialog textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:10px}
-dialog label.c{display:flex;gap:8px;padding:4px 0}
-.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
-dialog p{overflow-wrap:anywhere;margin-bottom:8px}
-dialog .ingat{font-size:13.5px;color:var(--mute)}
-.kunci{display:block;font-size:11.5px;color:var(--mute)}
-.top{background:var(--bar);color:#fff;border-bottom:2px solid var(--gold)}
-.top button{background:transparent;color:#fff;border-color:#ffffff66}
-.top .pri{background:var(--gold);border-color:var(--gold);color:#2a1a00;font-weight:600}
-.top #btnHead{border:0}
-.top #sub{color:#ffffffcc}.top .typing-on{color:#ffe08a!important}
-.top svg.logo{flex:none;width:28px;height:28px;border-radius:7px;box-shadow:0 0 0 1px #ffffff55}
+.note{align-self:center;margin:6px 0;padding:4px 12px;border-radius:8px;background:var(--panel);color:var(--warn);font-size:13px;text-align:center;max-width:520px}
+.empty{margin:auto;padding:8px 16px;border-radius:10px;background:var(--panel);color:var(--mute);text-align:center;max-width:360px}
+.dok{white-space:normal;margin:6px 0 2px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:min(260px,70vw)}
+.dok ol{margin:6px 0 0 18px;font-size:13.5px}
+.gulung{overflow-x:auto;margin-top:6px;max-width:100%}
+.dok table{border-collapse:collapse;font-size:13px}
+.dok th,.dok td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top;min-width:70px;max-width:240px}
+.dok th{background:var(--me)}
+.tombol{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tombol button{font-size:13px;border-radius:16px;padding:4px 14px}
+.dok small{color:var(--mute)}
 .media{margin:4px 0;white-space:normal}
-.media img,.media video{display:block;max-width:100%;max-height:320px;border-radius:10px}
+.media img,.media video{display:block;max-width:100%;max-height:320px;border-radius:8px}
 .media small{color:var(--mute)}
+.kunci{display:block;font-size:11.5px;color:var(--mute)}
+#bawah{background:var(--panel);border-top:1px solid var(--line)}
+#tools{display:flex;gap:8px;flex-wrap:wrap;padding:6px 12px 0;align-items:center}
+#tools button{border-radius:16px;padding:3px 14px;font-size:13px}
+#tools button[hidden]{display:none}
 #lamp{display:flex;gap:8px;align-items:center;padding:8px 12px 0;font-size:13px;color:var(--mute)}
 #lamp[hidden]{display:none}
 #lamp span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#btnFile{flex:none;width:42px;height:42px;padding:0;display:grid;place-items:center}
-@media (max-width:720px){#app{grid-template-columns:1fr}main{display:none}#app.chat aside{display:none}#app.chat main{display:flex}#back{display:block}}
+#form{display:flex;gap:8px;padding:8px 12px 10px;align-items:flex-end}
+.pil{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--sub);border-radius:22px;padding:2px 6px}
+.pil:focus-within{box-shadow:0 0 0 2px var(--acc)}
+#inp{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;padding:9px 8px;max-height:140px}
+#btnSend{width:44px;height:44px;background:var(--bar);color:#fff}
+dialog{margin:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:18px;width:min(440px,92vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:16px;margin-bottom:8px}
+dialog input[type=text],dialog textarea,dialog select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;margin-bottom:10px;font:inherit}
+dialog .l{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
+dialog label.c{display:flex;gap:8px;padding:4px 0}
+dialog p{overflow-wrap:anywhere;margin-bottom:8px}
+dialog .ingat{font-size:13.5px;color:var(--mute)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+#side{display:none}
+#side[open]{display:block;position:static;width:auto;height:100%;max-width:none;max-height:none;min-height:0;margin:0;border:0;border-left:1px solid var(--line);border-radius:0;overflow:auto;padding:0 0 24px}
+#side>*{margin-left:18px;margin-right:18px}
+#side .kepala{display:flex;align-items:center;gap:8px;margin:0;padding:0 10px;min-height:62px;position:sticky;top:0;background:var(--panel);z-index:1}
+#side .kepala h2{margin:0}
+#side .besar{width:110px;height:110px;font-size:54px;margin:14px auto 10px}
+.judul{text-align:center;font-size:21px;font-weight:600;overflow-wrap:anywhere}
+.anak{text-align:center;color:var(--mute);font-size:13.500px}
+.aksi{display:flex;justify-content:center;gap:18px;margin-top:14px;margin-bottom:8px}
+.aksi button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font-size:12px;color:var(--mute)}
+.aksi span{width:44px;height:44px;border-radius:50%;background:var(--sub);color:var(--ink);display:grid;place-items:center}
+.bagian{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.bagian h3{font-size:13.500px;font-weight:600;color:var(--mute);margin-bottom:8px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid button{aspect-ratio:1;padding:0;overflow:hidden;font-size:28px;background:var(--sub);border:0;border-radius:8px}
+.grid img,.grid video{width:100%;height:100%;object-fit:cover}
+.orang{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px 0}
+.orang div{min-width:0;flex:1}.orang b,.orang small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orang small{color:var(--mute);font-size:12.500px}
+.bahaya{color:var(--acc)!important}
+#back{display:none}
+@media (max-width:1200px){#app.info{grid-template-columns:360px minmax(0,1fr)}#side[open]{position:fixed;inset:0 0 0 auto;width:min(380px,100%);z-index:5;box-shadow:-8px 0 24px #0006}}
+@media (max-width:900px){#app,#app.info{grid-template-columns:300px minmax(0,1fr)}}
+@media (max-width:720px){#app,#app.info{grid-template-columns:minmax(0,1fr)}main{display:none}#app.chat aside{display:none}#app.chat main{display:flex}#back{display:grid}#side[open]{inset:0;width:100%}#msgs{padding:10px 14px}}
 </style>
 <div id="app">
  <aside>
-  <div class="top"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#B3261E"/><g transform=""><path d="M26 30h50a14 14 0 0 1 14 14v18a14 14 0 0 1-14 14H46L28 92V76h-2a14 14 0 0 1-14-14V44a14 14 0 0 1 14-14z" fill="#FFFFFF"/><path d="M60 54h42a14 14 0 0 1 14 14v14a14 14 0 0 1-14 14h-2v14L84 96H60a14 14 0 0 1-14-14V68a14 14 0 0 1 14-14z" fill="#F2B940" stroke="#B3261E" stroke-width="5"/><g fill="#8C1A14"><circle cx="66" cy="75" r="5"/><circle cx="81" cy="75" r="5"/><circle cx="96" cy="75" r="5"/></g></g></svg><h1>Rembuk</h1><button id="btnSet" title="Profil Anda dan pengaturan diskusi">⚙️</button><button id="btnAdd">+ Kontak</button><button id="btnNew" class="pri">+ Grup</button></div>
+  <div class="top"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#B3261E"/><g transform=""><path d="M26 30h50a14 14 0 0 1 14 14v18a14 14 0 0 1-14 14H46L28 92V76h-2a14 14 0 0 1-14-14V44a14 14 0 0 1 14-14z" fill="#FFFFFF"/><path d="M60 54h42a14 14 0 0 1 14 14v14a14 14 0 0 1-14 14h-2v14L84 96H60a14 14 0 0 1-14-14V68a14 14 0 0 1 14-14z" fill="#F2B940" stroke="#B3261E" stroke-width="5"/><g fill="#8C1A14"><circle cx="66" cy="75" r="5"/><circle cx="81" cy="75" r="5"/><circle cx="96" cy="75" r="5"/></g></g></svg><h1>Rembuk</h1><button id="btnBaru" class="ikon" aria-label="Grup atau kontak baru" title="Baru"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v5M9.500 10.500h5"/></svg></button><button id="btnMenu" class="ikon" aria-label="Menu" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div>
+  <div class="menu" id="menu" hidden><button id="btnNew">Grup baru</button><button id="btnAdd">Kontak baru</button><button id="btnSet">Pengaturan</button></div>
+  <label class="kotak-cari"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cari" type="search" placeholder="Cari kontak atau pesan" aria-label="Cari kontak atau pesan"></label>
+  <div id="saring"></div>
   <div id="list"></div>
  </aside>
  <main>
-  <div class="top"><button id="back" aria-label="Kembali">‹</button><span class="av" id="hav"></span><button id="btnHead" title="Info dan pengaturan"><b id="name"></b><br><span id="sub"></span></button><button id="btnDel">Bersihkan</button></div>
+  <div class="top"><button id="back" class="ikon" aria-label="Kembali">‹</button><span class="av" id="hav"></span><button id="btnHead" title="Info"><b id="name"></b><span id="sub"></span></button><button id="btnCari" class="ikon" aria-label="Cari di chat ini" title="Cari"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="btnMenuChat" class="ikon" aria-label="Menu chat" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div>
+  <div class="menu" id="menuChat" hidden><button id="btnInfo">Info</button><button id="btnDel">Bersihkan chat</button></div>
+  <label class="kotak-cari" id="cariChat" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cariPesan" type="search" placeholder="Cari di chat ini" aria-label="Cari di chat ini"></label>
   <div id="msgs"></div>
-  <div id="tools"><button id="btnSimpul">Simpulkan</button><span id="info" style="font-size:12px;color:var(--mute)"></span><button id="btnStop" hidden>Stop diskusi</button></div>
-  <div id="lamp" hidden><span></span><button type="button" id="btnBatal">Batal</button></div>
-  <form id="form"><input type="file" id="file" accept="image/*,video/*" hidden><button type="button" id="btnFile" aria-label="Kirim gambar atau video" title="Kirim gambar atau video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6L15.5 7"/></svg></button><textarea id="inp" rows="1" placeholder="Ketik pesan"></textarea><button class="pri" id="btnSend">Kirim</button></form>
+  <div id="bawah">
+   <div id="tools"><button id="btnSimpul">Simpulkan</button><span id="info" style="font-size:12px;color:var(--mute)"></span><button id="btnStop" hidden>Stop diskusi</button></div>
+   <div id="lamp" hidden><span></span><button type="button" id="btnBatal">Batal</button></div>
+   <form id="form"><input type="file" id="file" accept="image/*,video/*" hidden><div class="pil"><button type="button" id="btnFile" class="ikon" aria-label="Kirim gambar atau video" title="Kirim gambar atau video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.500 12.500 20a5.500 5.500 0 0 1-7.800-7.800l9-9a3.700 3.700 0 0 1 5.200 5.200l-9 9a1.800 1.800 0 0 1-2.600-2.600L15.500 7"/></svg></button><textarea id="inp" rows="1" placeholder="Ketik pesan"></textarea></div><button class="ikon" id="btnSend" aria-label="Kirim" title="Kirim"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 3 4l18 8-18 8 1-8zM4 12h8"/></svg></button></form>
+  </div>
  </main>
+ <dialog id="side" aria-label="Info"></dialog>
 </div>
 <dialog id="dlg"></dialog>
 <script>
@@ -131,15 +180,30 @@ function paintAv(a,k){a.textContent="";const p=D.kontak[k];a.style.background=p?
 const notes={};
 function note(t,id=cur){(notes[id]=notes[id]||[]).push({t:Date.now(),text:t,info:true});if(id===cur)draw(true)}
 function status(id){const r=runs[id];if(!r||!r.typing.size)return"";const n=[...r.typing].map(nama);return D.chats[id].type==="dm"?"sedang mengetik…":n.join(", ")+" sedang mengetik…"}
+const hariKe=t=>new Date(t).toLocaleDateString("id-ID",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Asia/Jakarta"});
+const hari=t=>hariKe(t)===hariKe(Date.now())?"Hari ini":hariKe(t)===hariKe(Date.now()-86400000)?"Kemarin":hariKe(t);
+const ringkas=m=>(m.d?(m.d.format==="ppt"?"📽️ ":"📊 ")+m.d.judul:"")||m.text||(m.b?(m.b.tipe.startsWith("video")?"🎬 Video":"📷 Gambar"):"");
+let saring="semua";
+const SARING={semua:"Semua",belum:"Belum dibaca",grup:"Grup",kontak:"Kontak"};
+function drawSaring(){const w=$("saring");w.textContent="";for(const k in SARING){const b=el("button",saring===k?"on":"",SARING[k]);b.type="button";b.onclick=()=>{saring=k;drawList()};w.append(b)}}
 function drawList(){
+ drawSaring();
  const l=$("list");l.textContent="";const last=id=>{const m=D.chats[id].msgs;return m.length?m[m.length-1].t:0};
+ const q=$("cari").value.trim().toLowerCase();
  for(const id of Object.keys(D.chats).sort((a,b)=>last(b)-last(a))){
-  const c=D.chats[id],b=el("button","item"+(id===cur?" on":"")),d=el("div"),m=c.msgs[c.msgs.length-1],st=status(id);
-  d.append(el("b",null,title(id)),el("small",st?"typing-on":null,st||(c.type==="dm"&&off(id)?"offline sampai "+jam(off(id)):m?(m.text||(m.b?(m.b.tipe.startsWith("video")?"🎬 Video":"📷 Gambar"):"")).slice(0,70):"Belum ada pesan")));
-  b.append(paintAv(el("span","av"),id),d);if(unread[id])b.append(el("i","badge",unread[id]));b.onclick=()=>open(id);l.append(b);
+  const c=D.chats[id];
+  if(saring==="belum"&&!unread[id]||saring==="grup"&&c.type!=="group"||saring==="kontak"&&c.type!=="dm")continue;
+  if(q&&!title(id).toLowerCase().includes(q)&&!c.msgs.some(x=>(x.text||"").toLowerCase().includes(q)))continue;
+  const b=el("button","item"+(id===cur?" on":"")),d=el("div","isi"),m=c.msgs[c.msgs.length-1],st=status(id),a=el("div","baris"),z=el("div","baris");
+  a.append(el("b",null,title(id)));if(m)a.append(el("time",null,hari(m.t)==="Hari ini"?jam(m.t):hari(m.t)));
+  const siapa=!m?"":m.who==="bos"?"Anda: ":c.type==="group"?nama(m.who)+": ":"";
+  z.append(el("small",st?"typing-on":null,st||(c.type==="dm"&&off(id)?"offline sampai "+jam(off(id)):m?siapa+ringkas(m).slice(0,70):"Belum ada pesan")));
+  if(unread[id])z.append(el("i","badge",unread[id]));
+  d.append(a,z);b.append(paintAv(el("span","av"),id),d);b.onclick=()=>open(id);l.append(b);
  }
+ if(!l.childNodes.length)l.append(el("div","empty","Tidak ada yang cocok."));
 }
-const media=new Map();let antreMedia=Promise.resolve();
+const media=new Map(),urls=new Map();let antreMedia=Promise.resolve();
 const ukuran=n=>(n/1048576).toLocaleString("id-ID",{maximumFractionDigits:1})+" MB";
 const urlDari=(data,tipe)=>{const x=atob(data),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:tipe}))};
 function tampil(box,url,tipe,nama,putar){
@@ -151,32 +215,62 @@ function tampil(box,url,tipe,nama,putar){
 function buatMedia(m){
  if(media.has(m.id))return media.get(m.id);
  const box=el("div","media"),video=m.b.tipe.startsWith("video");media.set(m.id,box);
- const muatFile=async putar=>{try{const r=await api("ambil",m.id);tampil(box,urlDari(r.data,r.tipe),r.tipe,m.b.nama,putar)}catch(e){box.textContent="";box.append(el("small",null,"Gagal memuat file."));media.delete(m.id)}};
+ const muatFile=async putar=>{try{const r=await api("ambil",m.id);const u=urlDari(r.data,r.tipe);urls.set(m.id,u);tampil(box,u,r.tipe,m.b.nama,putar)}catch(e){box.textContent="";box.append(el("small",null,"Gagal memuat file."));media.delete(m.id)}};
  if(video){const b=el("button",null,"▶ Putar video · "+ukuran(m.b.ukuran));b.type="button";b.onclick=()=>{b.disabled=true;b.textContent="Memuat video…";muatFile(true)};box.append(b)}
  else{box.append(el("small",null,"Memuat gambar…"));antreMedia=antreMedia.then(()=>muatFile())}
  return box;
+}
+/* tabel dan file buatan AI: file dirakit di perangkat ini */
+const PUSTAKA={XLSX:"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",PptxGenJS:"https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"};
+const SIDIK={XLSX:"sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",PptxGenJS:"sha384-Cck14aA9cifjYolcnjebXRfWGkz5ltHMBiG4px/j8GS+xQcb7OhNQWZYyWjQ+UwQ"};
+const dimuat={};
+const pustaka=n=>dimuat[n]||(dimuat[n]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=PUSTAKA[n];s.integrity=SIDIK[n];s.crossOrigin="anonymous";s.onload=()=>ok(window[n]);s.onerror=()=>{delete dimuat[n];s.remove();no(new Error("Gagal memuat pembuat file. Cek internet."))};document.head.append(s)}));
+const namaFile=(j,x)=>(j.replace(/[^\p{L}\p{N} ._-]+/gu," ").trim().slice(0,60)||"Rembuk")+"."+x;
+async function unduhExcel(d){const X=await pustaka("XLSX"),wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet([d.kolom,...d.baris]);ws["!cols"]=d.kolom.map((k,i)=>({wch:Math.min(50,Math.max(10,...[k,...d.baris.map(r=>r[i])].map(v=>String(v).length+2)))}));X.utils.book_append_sheet(wb,ws,"Data");X.writeFile(wb,namaFile(d.judul,"xlsx"))}
+async function unduhPpt(d){const P=await pustaka("PptxGenJS"),p=new P();p.layout="LAYOUT_WIDE";
+ const depan=p.addSlide();depan.background={color:"A81F18"};depan.addText(d.judul,{x:.8,y:2.4,w:11.7,h:2,fontSize:40,bold:true,color:"FFFFFF"});depan.addShape("rect",{x:.8,y:4.6,w:2.5,h:.08,fill:{color:"F2B940"}});
+ for(const x of d.slide){const s=p.addSlide();s.addShape("rect",{x:0,y:0,w:13.33,h:1.3,fill:{color:"A81F18"}});s.addText(x.judul,{x:.6,y:.2,w:12,h:.9,fontSize:28,bold:true,color:"FFFFFF"});
+  if(x.poin.length)s.addText(x.poin.map(t=>({text:t,options:{bullet:true,breakLine:true}})),{x:.6,y:1.7,w:12.1,h:5.3,fontSize:20,color:"231815",valign:"top",fit:"shrink"})}
+ await p.writeFile({fileName:namaFile(d.judul,"pptx")})}
+function kartuDok(d,id){
+ const k=el("div","dok"),ppt=d.format==="ppt";k.append(el("b",null,(ppt?"📽️ ":"📊 ")+d.judul));
+ if(ppt){const o=el("ol");for(const x of d.slide)o.append(el("li",null,x.judul));k.append(o)}
+ else{const g=el("div","gulung"),t=el("table"),h=el("tr");for(const v of d.kolom)h.append(el("th",null,v));t.append(h);
+  for(const r of d.baris.slice(0,8)){const tr=el("tr");for(const v of r)tr.append(el("td",null,typeof v==="number"?v.toLocaleString("id-ID"):v));t.append(tr)}
+  g.append(t);k.append(g);if(d.baris.length>8)k.append(el("small",null,"+ "+(d.baris.length-8)+" baris lagi ada di file"))}
+ const a=el("div","tombol"),tombol=(label,fn)=>{const b=el("button",null,label);b.type="button";b.onclick=async()=>{b.disabled=true;try{await fn(b)}catch(e){note(e.message,id)}b.disabled=false};a.append(b)};
+ tombol(ppt?"⬇ PowerPoint":"⬇ Excel",()=>ppt?unduhPpt(d):unduhExcel(d));
+ if(!ppt)tombol("Salin tabel",async b=>{await navigator.clipboard.writeText([d.kolom,...d.baris].map(r=>r.join("\t")).join("\n"));b.textContent="Tersalin"});
+ k.append(a);return k;
 }
 function bubble(c,m){
  const me=m.who==="bos",line=el("div","line"+(me?" me":"")),d=el("div","m"+(me?" me":""));
  if(!me&&c.type==="group"){line.append(paintAv(el("span","av s"),m.who));const n=el("b","n",nama(m.who));n.style.color=D.kontak[m.who]?D.kontak[m.who].warna:"var(--acc)";d.append(n)}
  if(m.q)d.append(el("div","q",m.q));
  if(m.b){d.append(m.node||(m.node=buatMedia(m)));if(!m.b.baca)d.append(el("small","kunci","🔒 Tidak dibaca AI"))}
- d.append(el("span",null,m.text),el("time",null,m.kirim?"mengirim…":jam(m.t)));line.append(d);return line;
+ d.append(el("span",null,m.text));if(m.d)d.append(kartuDok(m.d,cur));
+ d.append(el("time",null,m.kirim?"mengirim…":jam(m.t)));line.dataset.id=m.id;line.append(d);return line;
 }
 function head(){
  const c=D.chats[cur];paintAv($("hav"),cur);$("name").textContent=title(cur);
  const st=status(cur);$("sub").textContent=st||(c.type==="dm"?(off(cur)?"offline sampai "+jam(off(cur)):"online"):c.members.map(k=>nama(k)+(off(k)?" (off)":"")).join(", "));
- $("sub").className=st?"typing-on":"";$("btnStop").hidden=!runs[cur];$("btnSimpul").hidden=c.type!=="group";$("btnSimpul").disabled=!!runs[cur]||!c.msgs.length;
+ $("sub").className=st?"typing-on":"";$("btnStop").hidden=!runs[cur];$("btnSimpul").hidden=c.type!=="group"||!c.msgs.length;$("btnSimpul").disabled=!!runs[cur];
 }
 function draw(bottom){
  const c=D.chats[cur],m=$("msgs"),near=m.scrollHeight-m.scrollTop-m.clientHeight<120,pos=m.scrollTop;m.textContent="";
  if(!c.msgs.length&&!runs[cur])m.append(el("div","empty",c.type==="group"?"Lempar topik, Bos. Tag @Raka kalau mau dihajar HR.":"Belum ada pesan."));
- for(const x of [...c.msgs,...(notes[cur]||[])].sort((a,b)=>a.t-b.t))m.append(x.info?el("div","note",x.text):bubble(c,x));
+ const q=$("cariPesan").value.trim().toLowerCase();let tgl="";
+ for(const x of [...c.msgs,...(notes[cur]||[])].sort((a,b)=>a.t-b.t)){
+  if(q&&!(x.text||"").toLowerCase().includes(q))continue;
+  if(hariKe(x.t)!==tgl){tgl=hariKe(x.t);m.append(el("div","hari",hari(x.t)))}
+  m.append(x.info?el("div","note",x.text):bubble(c,x));
+ }
+ if(q&&!m.childNodes.length)m.append(el("div","empty","Tidak ketemu di chat ini."));
  if(runs[cur])for(const k of runs[cur].typing){const line=el("div","line"),d=el("div","m"),x=el("div","dots");x.append(el("i"),el("i"),el("i"));d.append(x);if(c.type==="group")line.append(paintAv(el("span","av s"),k));line.append(d);m.append(line)}
  m.scrollTop=bottom||near?m.scrollHeight:pos;head();
 }
 const refresh=id=>{if(!D.chats[id])return;if(id===cur)draw();drawList()};
-function open(id){if(id!==cur)pasangLampiran(null);cur=id;delete unread[id];$("app").classList.add("chat");draw(true);drawList()}
+function open(id){if(id!==cur){pasangLampiran(null);tutupCari()}tutupInfo();cur=id;delete unread[id];$("app").classList.add("chat");draw(true);drawList()}
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
 let antrean=Promise.resolve();
 async function bicara(id,run,k,tugas,sampai,kutip){
@@ -215,6 +309,12 @@ async function diskusi(id,run,sampai){
   const g=await api("giliran",id);if(!g.length)break;
   for(const k of g){if(run.batal||n>=D.opsi.debat)break;const t=c.msgs[c.msgs.length-1];await bicara(id,run,k,"Bales temen lo: setujui atau bantah, kasih alasan, jangan ngulang.","",t&&t.who!=="bos"&&t.who!==k?nama(t.who)+": "+t.text.slice(0,90):"");n++}
  }
+/* Bos minta tabel/file: satu orang saja yang menyusun, setelah diskusi */
+ const tanya=(c.msgs.filter(m=>m.who==="bos").pop()||{}).text||"";
+ if(!run.batal&&/\b(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i.test(tanya)&&/\b(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i.test(tanya)){
+  const penyusun=[c.members.includes("sari")?"sari":"",...debat,...c.members].find(k=>k&&D.kontak[k]&&!off(k)&&D.kontak[k].mode!=="tag");
+  if(penyusun)await bicara(id,run,penyusun,"Bikin file yang Bos minta, pakai hasil obrolan barusan.");
+ }
  for(const k of cari(c,"kritik"))await bicara(id,run,k,"Lo nggak ikut debat. Bedah hasil obrolan: kenapa begini, gimana kalau..., kemungkinan ke depan, dan apa yang harus disiapin.");
  if(D.opsi.simpul)for(const k of cari(c,"sekretaris"))await bicara(id,run,k,"Simpulin buat Bos: keputusan atau rekomendasi, beda pendapat, maksimal 3 langkah, dan yang belum diketahui.");
 }
@@ -226,7 +326,7 @@ function kirim(text,f){
   c.msgs.push(temp);draw(true);
   try{Object.assign(temp,f?await api("unggah",id,{nama:f.nama,tipe:f.tipe,data:f.data,baca:f.baca},text):await api("kirim",id,text))}
   catch(e){c.msgs.splice(c.msgs.indexOf(temp),1);if(cur===id){$("inp").value=text;if(f)pasangLampiran(f);draw()}throw e}
-  delete temp.kirim;if(f){media.set(temp.id,temp.node);if(f.baca&&!temp.b.desk)note("Isi file belum bisa dibaca AI (Gemini gagal atau kuotanya habis).",id)}
+  delete temp.kirim;if(f){media.set(temp.id,temp.node);urls.set(temp.id,f.url);if(f.baca&&!temp.b.desk)note("Isi file belum bisa dibaca AI (Gemini gagal atau kuotanya habis).",id)}
   if(f&&!f.baca&&!text){note("File tersimpan dan tidak dibaca AI.",id);return refresh(id)}
   refresh(id);
   const lapor=k=>{if(off(k))note(nama(k)+" lagi offline sampai "+jam(off(k)),id)};
@@ -278,41 +378,90 @@ function tanyaFile(t,f){
 $("inp").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();$("form").requestSubmit()}};
 $("btnSimpul").onclick=()=>{const id=cur;jalankan(id,async run=>{for(const k of cari(D.chats[id],"sekretaris"))await bicara(id,run,k,"Simpulin obrolan ini buat Bos.")})};
 $("btnStop").onclick=()=>{berhenti(cur);refresh(cur)};
-$("back").onclick=()=>$("app").classList.remove("chat");
-function dialog(judul,build,onOk,okText,extra){
- const d=$("dlg");d.textContent="";d.append(el("h2",null,judul));const get=build(d),row=el("div","row");
- if(extra){const x=el("button",null,extra[0]);x.type="button";x.style.marginRight="auto";x.onclick=()=>{d.close();extra[1]()};row.append(x)}
- const no=el("button",null,"Batal"),ok=el("button","pri",okText||"Simpan");no.onclick=()=>d.close();
- ok.onclick=async()=>{ok.disabled=true;try{if(await onOk(get&&get())!==false)d.close()}catch(e){alertIn(d,e.message)}ok.disabled=false};
- row.append(no,ok);d.append(row);if(!d.open)d.showModal();
+$("back").onclick=()=>{tutupInfo();$("app").classList.remove("chat")};
+function dialog(judul,build,onOk,okText,extra,d=$("dlg")){
+ const samping=d.id==="side";d.textContent="";
+ if(samping){const k=el("div","kepala"),x=el("button",null,"✕");x.type="button";x.setAttribute("aria-label","Tutup info");x.onclick=()=>tutupInfo();k.append(el("h2",null,judul),x);d.append(k)}
+ else d.append(el("h2",null,judul));
+ const get=build(d),row=el("div","row");
+ if(extra){const x=el("button",null,extra[0]);x.type="button";x.style.marginRight="auto";x.onclick=()=>{samping?tutupInfo():d.close();extra[1]()};row.append(x)}
+ const no=el("button",null,"Batal"),ok=el("button","pri",okText||"Simpan");no.onclick=()=>samping?tutupInfo():d.close();
+ ok.onclick=async()=>{ok.disabled=true;try{if(await onOk(get&&get())!==false)samping?tutupInfo():d.close()}catch(e){alertIn(d,e.message)}ok.disabled=false};
+ row.append(no,ok);d.append(row);
+ if(!d.open){if(samping){d.show();$("app").classList.add("info")}else d.showModal()}
 }
+function tutupInfo(){const d=$("side");if(d.open)d.close();$("app").classList.remove("info")}
+/* info kontak dan grup di panel kanan */
+const panel=id=>{tutupInfo();const d=$("side");return{d,foto:x=>x.append(paintAv(el("span","av besar"),id))}};
 const alertIn=(d,t)=>d.append(el("div","note",t));
 function field(d,label,i,v){d.append(el("label","l",label),i);if(v!=null)i.value=v;return i}
 function text(d,label,v,max,rows){const i=el(rows?"textarea":"input");if(rows)i.rows=rows;else i.type="text";i.maxLength=max;return field(d,label,i,v)}
 function select(d,label,map,v){const s=el("select");for(const k in map){const o=el("option",null,map[k]);o.value=k;s.append(o)}return field(d,label,s,v)}
 function check(d,label,on){const l=el("label","c"),b=el("input");b.type="checkbox";b.checked=on;l.append(b,el("span",null,label));d.append(l);return b}
+function tutupCari(){$("cariChat").hidden=true;$("cariPesan").value=""}
+function bukaCari(){tutupInfo();$("cariChat").hidden=false;$("cariPesan").focus()}
+const IKON={ubah:"M4 20h4L19 9l-4-4L4 16zM14 6l4 4",cari:"M11 4a7 7 0 1 0 .1 0M20 20l-4-4",simpul:"M5 6h14M5 12h14M5 18h8",bersih:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"};
+function ikon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");for(const[k,v]of Object.entries({viewBox:"0 0 24 24",width:20,height:20,fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))s.setAttribute(k,v);const p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d",IKON[n]);s.append(p);return s}
+function aksi(wadah,n,label,fn){const b=el("button"),x=el("span");b.type="button";x.append(ikon(n));b.append(x,el("small",null,label));b.onclick=fn;wadah.append(b);return b}
+function bagian(d,judul,kanan){const b=el("div","bagian"),h=el("h3",null,judul);if(kanan!=null)h.append(el("span",null,kanan));b.append(h);d.append(b);return b}
+function barisOrang(k,sub){const b=el("button","orang"),t=el("div");b.type="button";t.append(el("b",null,nama(k)),el("small",null,sub));b.append(paintAv(el("span","av"),k),t);b.onclick=()=>{open(k);$("app").classList.add("chat")};return b}
+function bukaInfo(){
+ const id=cur,c=D.chats[id],grup=c.type==="group",p=D.kontak[id],d=$("side");tutupInfo();d.textContent="";
+ const k=el("div","kepala"),x=el("button","ikon","✕");x.type="button";x.setAttribute("aria-label","Tutup info");x.onclick=tutupInfo;k.append(x,el("h2",null,grup?"Info grup":"Info kontak"));
+ d.append(k,paintAv(el("span","av besar"),id),el("div","judul",grup?c.name:p.nama),el("div","anak",grup?"Grup · "+c.members.length+" anggota":p.peran+" · "+(off(id)?"offline sampai "+jam(off(id)):"online")));
+ const a=el("div","aksi");d.append(a);
+ aksi(a,"ubah","Ubah",()=>{grup?editGrup(id):editKontak(id)});
+ aksi(a,"cari","Cari",bukaCari);
+ if(grup&&c.msgs.length&&!runs[id])aksi(a,"simpul","Simpulkan",()=>{tutupInfo();$("btnSimpul").click()});
+ aksi(a,"bersih","Bersihkan",()=>$("btnDel").click());
+ if(!grup&&p.sifat)bagian(d,"Sifat dan cara kerja").append(el("p",null,p.sifat));
+ const berkas=c.msgs.filter(m=>m.b).reverse(),bm=bagian(d,"Gambar dan video",berkas.length);
+ if(!berkas.length)bm.append(el("small",null,"Belum ada."));
+ else{const g=el("div","grid");for(const m of berkas.slice(0,12)){const t=el("button"),u=urls.get(m.id),video=m.b.tipe.startsWith("video");t.type="button";t.setAttribute("aria-label",m.b.nama);
+   if(u){const e=document.createElement(video?"video":"img");e.src=u;t.append(e)}else t.textContent=video?"🎬":"📷";
+   t.onclick=()=>{tutupInfo();tutupCari();draw();const n=$("msgs").querySelector('[data-id="'+m.id+'"]');if(n)n.scrollIntoView({block:"center"})};g.append(t)}bm.append(g)}
+ const w=select(bagian(d,"Warna aplikasi"),"Berlaku di perangkat ini",TEMA,tema);w.onchange=()=>pakaiTema(w.value);
+ if(grup){const b=bagian(d,c.members.length+" anggota");for(const m of c.members)b.append(barisOrang(m,D.kontak[m].peran+(off(m)?" · offline":"")))}
+ else{const ikut=Object.keys(D.chats).filter(g=>D.chats[g].type==="group"&&D.chats[g].members.includes(id));if(ikut.length){const b=bagian(d,"Ikut di grup");for(const g of ikut){const t=el("button","orang",D.chats[g].name);t.type="button";t.onclick=()=>{open(g);$("app").classList.add("chat")};b.append(t)}}}
+ d.show();$("app").classList.add("info");d.scrollTop=0;
+}
 async function muat(){D=await api("muat");if(!D.chats[cur])cur="tim" in D.chats?"tim":Object.keys(D.chats)[0];draw();drawList()}
 function editKontak(id){
  const p=id?D.kontak[id]:{nama:"",peran:"",sifat:"",emoji:"",warna:"#6b4fd8",otak:"gemini",mode:"debat"};
- dialog(id?"Atur "+p.nama:"Kontak baru",d=>{
+ const s0=id?panel(id):null;
+ dialog(id?"Info kontak":"Kontak baru",d=>{
+  if(s0)s0.foto(d);
   const n=text(d,"Nama",p.nama,30),r=text(d,"Peran",p.peran,60),s=text(d,"Sifat dan cara kerja",p.sifat,2000,4);
   const o=select(d,"Otak",{gemini:"Gemini",groq:"Groq",openrouter:"OpenRouter",claude:"Claude (berbayar; tanpa kunci pakai Gemini)"},p.otak);
   const m=select(d,"Cara ikut",{debat:"Ikut debat",kritik:"Kritik di akhir",sekretaris:"Menyimpulkan",tag:"Hanya kalau di-tag",asisten:"Asisten jadwal"},p.mode);
   const e=text(d,"Foto profil (emoji)",p.emoji,8),w=field(d,"Warna",Object.assign(el("input"),{type:"color"}),p.warna);
   return()=>({nama:n.value.trim(),peran:r.value.trim(),sifat:s.value.trim(),otak:o.value,mode:m.value,emoji:e.value.trim(),warna:w.value});
  },async v=>{if(!v.nama||!v.peran)return false;const k=await api("simpanKontak",id||"",v);await muat();open(id&&cur!==k?cur:k)},"Simpan",
- id?["Hapus kontak",()=>dialog("Hapus "+p.nama+"?",d=>{d.append(el("p",null,"Dia keluar dari daftar dan semua grup."))},async()=>{await api("simpanKontak",id,{hapus:true});cur="tim";await muat();$("app").classList.remove("chat")},"Hapus")]:null);
+ id?["Hapus kontak",()=>dialog("Hapus "+p.nama+"?",d=>{d.append(el("p",null,"Dia keluar dari daftar dan semua grup."))},async()=>{await api("simpanKontak",id,{hapus:true});cur="tim";await muat();$("app").classList.remove("chat")},"Hapus")]:null,s0?s0.d:$("dlg"));
 }
 function editGrup(id){
  const c=id?D.chats[id]:{name:"",members:[]};
+ const s0=id?panel(id):null;
  dialog(id?"Info grup":"Grup baru",d=>{
+  if(s0)s0.foto(d);
   const n=text(d,"Nama grup",c.name,40),boxes=Object.keys(D.kontak).map(k=>{const b=check(d,nama(k)+" · "+D.kontak[k].peran,c.members.includes(k));b.value=k;return b});
   return()=>({nama:n.value.trim(),anggota:boxes.filter(b=>b.checked).map(b=>b.value)});
  },async v=>{if(!v.nama||v.anggota.length<2)return false;const g=await api("simpanGrup",id||"",v);await muat();open(g)},"Simpan",
- id&&id!=="tim"?["Hapus grup",()=>dialog("Hapus grup ini?",d=>{},async()=>{await api("simpanGrup",id,{hapus:true});cur="tim";await muat()},"Hapus")]:null);
+ id&&id!=="tim"?["Hapus grup",()=>dialog("Hapus grup ini?",d=>{},async()=>{await api("simpanGrup",id,{hapus:true});cur="tim";await muat()},"Hapus")]:null,s0?s0.d:$("dlg"));
 }
 $("btnAdd").onclick=()=>editKontak();$("btnNew").onclick=()=>editGrup();
-$("btnHead").onclick=()=>D.chats[cur].type==="dm"?editKontak(cur):editGrup(cur);
+$("btnHead").onclick=()=>$("side").open?tutupInfo():bukaInfo();
+$("btnInfo").onclick=bukaInfo;
+$("btnCari").onclick=()=>{if($("cariChat").hidden)bukaCari();else{tutupCari();draw(true)}};
+$("cariPesan").oninput=()=>draw();
+$("cari").oninput=()=>{if(D)drawList()};
+/* menu titik tiga */
+const menu=(tombol,isi)=>$(tombol).onclick=e=>{e.stopPropagation();const x=$(isi),buka=x.hidden;tutupMenu();x.hidden=!buka};
+const tutupMenu=()=>{$("menu").hidden=true;$("menuChat").hidden=true};
+menu("btnMenu","menu");menu("btnBaru","menu");menu("btnMenuChat","menuChat");
+document.addEventListener("click",tutupMenu);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")tutupMenu()});
+$("side").onkeydown=e=>{if(e.key==="Escape")tutupInfo()};
 $("btnDel").onclick=()=>{const id=cur;dialog("Bersihkan chat ini?",d=>{d.append(el("p",null,"Chat hilang dari layar. Catatan rapat tetap diingat dan barisnya tetap ada di spreadsheet."))},async()=>{berhenti(id);await api("bersihkan",id);D.chats[id].msgs=[];delete notes[id];draw(true);drawList()},"Bersihkan")};
 $("btnSet").onclick=()=>dialog("Pengaturan",d=>{
  const w=select(d,"Warna aplikasi (di perangkat ini)",TEMA,tema);w.onchange=()=>pakaiTema(w.value);

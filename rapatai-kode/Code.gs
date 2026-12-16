@@ -101,8 +101,8 @@ function grup_() {
 }
 const berkas_ = t => { try { return JSON.parse(t) || null; } catch (e) { return null; } };
 const dariBaris_ = r => {
-  const b = berkas_(r[6]);
-  return { id: r[0], who: r[2], text: r[3], t: Number(r[4]), q: r[5], b: b ? { nama: b.nama, tipe: b.tipe, ukuran: b.ukuran, desk: b.desk, baca: b.baca === true } : null };
+  const x = berkas_(r[6]), b = x && !x.dok ? x : null;
+  return { id: r[0], who: r[2], text: r[3], t: Number(r[4]), q: r[5], d: x && x.dok || null, b: b ? { nama: b.nama, tipe: b.tipe, ukuran: b.ukuran, desk: b.desk, baca: b.baca === true } : null };
 };
 function pesan_(chat) {
   const batas = json_('BERSIH', {})[chat] || 0;
@@ -111,7 +111,8 @@ function pesan_(chat) {
 function catat_(chat, who, text, q, berkas) {
   const m = { id: Utilities.getUuid().slice(0, 8), who: who, text: String(text).slice(0, 45000), t: Date.now(), q: q || '' };
   tambah_('Pesan', [m.id, chat, who, m.text, String(m.t), m.q, berkas ? JSON.stringify(berkas) : '']);
-  if (berkas) m.b = { nama: berkas.nama, tipe: berkas.tipe, ukuran: berkas.ukuran, desk: berkas.desk, baca: berkas.baca };
+  if (berkas && berkas.dok) m.d = berkas.dok;
+  else if (berkas) m.b = { nama: berkas.nama, tipe: berkas.tipe, ukuran: berkas.ukuran, desk: berkas.desk, baca: berkas.baca };
   return m;
 }
 function offline_() {
@@ -260,6 +261,27 @@ function gambarTerbaru_(pesan) {
   } catch (e) { return []; }
 }
 
+/* ---------- tabel, Excel, PowerPoint: AI mengirim datanya, file dibuat di HP ---------- */
+const BENDA_BERKAS = /\b(tabel\w*|excel\w*|spread ?sheet\w*|spread|sheet(nya)?|ppt\w*|power ?point\w*|presentasi(nya)?|slide(nya)?)\b/i;
+const KERJA_BERKAS = /\b(bikin|buat|kirim|susun|rangkum|jadi(in|kan)|minta|tolong|export|ekspor|masuk(in|kan)|sajikan|tampilkan|tabel(in|kan))\w*|\bdalam bentuk\b|\bversi\b/i;
+const mintaBerkas_ = t => BENDA_BERKAS.test(t) && KERJA_BERKAS.test(t);
+const CARA_BERKAS = '\n\nKalau Bos memang minta dibuatkan tabel atau file (kalau cuma ngomongin, jawab biasa): tulis 1-2 kalimat pengantar, lalu di baris PALING AKHIR satu blok JSON sebaris diawali "BERKAS: ". Tabel atau Excel: BERKAS: {"format":"tabel","judul":"...","kolom":["..."],"baris":[["...",0]]} . PowerPoint: BERKAS: {"format":"ppt","judul":"...","slide":[{"judul":"...","poin":["..."]}]} . Maksimal 12 kolom, 100 baris, 20 slide. Angka tulis sebagai angka. Kalau datanya belum ada, kosongkan atau tulis "isi sendiri", jangan ngarang.';
+function dokumen_(j) {
+  const teks = v => String(v == null ? '' : v).slice(0, 500);
+  const d = { format: j.format === 'ppt' ? 'ppt' : 'tabel', judul: teks(j.judul || 'Tanpa judul').slice(0, 80) };
+  if (d.format === 'ppt') {
+    d.slide = (Array.isArray(j.slide) ? j.slide : []).slice(0, 20).map(x => ({ judul: teks(x.judul), poin: (Array.isArray(x.poin) ? x.poin : []).slice(0, 8).map(teks) }));
+    if (!d.slide.length) throw new Error('slide kosong');
+  } else {
+    d.kolom = (Array.isArray(j.kolom) ? j.kolom : []).slice(0, 12).map(teks);
+    if (!d.kolom.length) throw new Error('kolom kosong');
+    d.baris = (Array.isArray(j.baris) ? j.baris : []).slice(0, 100).map(r => d.kolom.map((_, i) => typeof (r || [])[i] === 'number' ? r[i] : teks((r || [])[i])));
+  }
+  if (JSON.stringify(d).length > 40000) throw new Error('datanya kebanyakan, minta dipecah');
+  return d;
+}
+const ringkasDok_ = d => !d ? '' : ' [sudah kirim ' + (d.format === 'ppt' ? 'PowerPoint "' + d.judul + '": ' + d.slide.map(x => x.judul).join('; ') : 'tabel "' + d.judul + '" (' + d.baris.length + ' baris): ' + [d.kolom].concat(d.baris).map(r => r.join(' | ')).join(' / ')).slice(0, 700) + ']';
+
 /* ---------- prompt ---------- */
 const GAYA = 'Gaya ngomong: bahasa gaul Indonesia yang santai banget, nggak formal sama sekali (gue/lo, "nih", "sih", "banget", "gaskeun"), kayak chat WA. Tetap hormat ke atasan: panggil dia "Bos", jangan ngata-ngatain. Tanpa markdown, biasanya 1-4 kalimat, boleh panjang kalau butuh. Punya pendirian, jangan asal iya. Jangan ngarang angka atau fakta, jangan ngaku udah ngelakuin hal yang nggak lo lakuin. Tulis isi pesannya aja, tanpa nama di depan.';
 function memori_(chat, pesan, maks) {
@@ -277,7 +299,7 @@ function memori_(chat, pesan, maks) {
 const ANGGARAN = { groq: { profil: 1500, memori: 3000, riwayat: 8000 }, lain: { profil: 6000, memori: 10000, riwayat: 30000 } };
 function riwayat_(pesan, k, maks) {
   const lampir = b => !b ? '' : !b.baca ? ' [kirim file yang sengaja TIDAK dibuka buat AI; jangan nebak isinya]' : ' [kirim ' + (b.tipe.indexOf('video') === 0 ? 'video' : 'gambar') + ' "' + b.nama + '"; ' + (b.desk ? 'isinya menurut pembacaan otomatis: ' + b.desk.slice(0, 700) : 'isinya belum terbaca, jangan nebak') + ']';
-  const baris = pesan.slice(-30).map(m => (m.who === 'bos' ? 'Bos' : (k[m.who] || {}).nama || m.who) + ': ' + m.text.slice(0, 1500) + lampir(m.b));
+  const baris = pesan.slice(-30).map(m => (m.who === 'bos' ? 'Bos' : (k[m.who] || {}).nama || m.who) + ': ' + m.text.slice(0, 1500) + lampir(m.b) + ringkasDok_(m.d));
   return baris.join('\n\n').slice(-maks) || '(kosong)';
 }
 function susun_(chat, id, k, pesan, tugas) {
@@ -292,6 +314,8 @@ function susun_(chat, id, k, pesan, tugas) {
     '\nKalau Bos minta ganti jam lo nanya jadwal tiap hari, taruh di baris paling akhir: JAM: 20:00' +
     '\nJam tanya harian sekarang: ' + (props_().getProperty('JAM') || 'belum diatur, tanyain Bos enaknya jam berapa') + '.';
   if (!g) t += '\n\nKalau pesan TERAKHIR Bos minta ubah nama, peran, atau sifat lo, taruh di baris paling akhir: ATUR: {"nama":"","peran":"","sifat":""} (isi yang berubah aja).';
+  const tanya = (pesan.filter(m => m.who === 'bos').slice(-1)[0] || {}).text || '';
+  if (mintaBerkas_(tanya)) t += !g || /^(Bos nge-tag|Bikin file)/.test(tugas) ? CARA_BERKAS : '\nJangan bikin tabel atau file di giliran ini, nanti ada satu orang yang nyusun.';
   return t + memori_(chat, pesan, jatah.memori) + '\n\nObrolan:\n' + riwayat_(pesan, k, jatah.riwayat) + '\n\nSekarang: ' + tugas;
 }
 
@@ -307,15 +331,20 @@ function balas(token, chat, id, tugas, sampai, kutip) {
   if (i >= 0) semua = semua.slice(0, i + 1);
   const anggota = (grup_()[chat] || { anggota: [id] }).anggota;
   let r;
-  try { r = panggil_(p, susun_(chat, id, k, semua, tugas), 0, p === 'gemini' ? gambarTerbaru_(semua) : []); }
+  try { r = panggil_(p, susun_(chat, id, k, semua, tugas), 4000, p === 'gemini' ? gambarTerbaru_(semua) : []); }
   catch (e) {
     if (!e.kuota) return { pesan: [], galat: String(e.message || e) };
     if (e.tunggu <= 90) return { pesan: [], tunggu: e.tunggu };
     return { pesan: pamit_(p, chat, anggota, k, Date.now() + e.tunggu * 1000), offline: offline_() };
   }
-  let teks = r.text; const info = [];
-  teks = blok_(teks, c, id, grup_()[chat], info) || 'Siap, Bos.';
-  const pesan = [catat_(chat, id, teks, kutip)];
+  let teks = r.text; const info = []; let dok = null;
+  teks = teks.replace(/\n?[ \t]*\**BERKAS:\**[\s`]*(?:json)?\s*(\{[\s\S]*\})[\s`]*$/, (_, j) => {
+    try { dok = dokumen_(JSON.parse(j)); } catch (e) { info.push('File gagal dibuat (' + e.message + '). Minta ulang aja.'); }
+    return '';
+  });
+  if (/\**BERKAS:\**[\s`]*(json)?\s*\{/.test(teks)) { teks = teks.slice(0, teks.search(/\**BERKAS:/)).trim(); info.push('Data filenya kepotong. Minta ulang, kalau bisa lebih sedikit barisnya.'); }
+  teks = blok_(teks, c, id, grup_()[chat], info) || (dok ? 'Ini, Bos.' : 'Siap, Bos.');
+  const pesan = [catat_(chat, id, teks, kutip, dok ? { dok: dok } : null)];
   if (c.mode === 'sekretaris') tambah_('Memori', [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), chat, teks.slice(0, 3000)]);
   /* kuota hampir habis (hanya penyedia yang melaporkan sisa): pamit dulu */
   if (r.sisa !== null && r.sisa <= 0 && r.reset > 90) pamit_(p, chat, anggota, k, Date.now() + r.reset * 1000).forEach(m => pesan.push(m));
