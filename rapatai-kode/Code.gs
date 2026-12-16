@@ -169,7 +169,8 @@ function panggil_(p, teks, maks, lampiran) {
   const kode = res.getResponseCode(), mentah = res.getContentText();
   const h = {}; const asli = res.getAllHeaders();
   Object.keys(asli).forEach(x => h[x.toLowerCase()] = asli[x]);
-  if (kode === 429) throw { kuota: true, tunggu: lamaTunggu_(p, h, mentah) };
+  if (kode === 429) throw { kuota: true, tunggu: lamaTunggu_(p, h, mentah), batas: batas_(p, mentah) };
+  if (kode === 413) throw { besar: true };
   if (kode >= 300) throw new Error(p + ' error ' + kode + ': ' + mentah.slice(0, 200));
   const j = JSON.parse(mentah);
   let out = '';
@@ -202,15 +203,49 @@ const jamWib_ = t => {
   const hari = Utilities.formatDate(new Date(t), TZ, 'yyyy-MM-dd') === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? '' : ' besok';
   return 'jam ' + Utilities.formatDate(new Date(t), TZ, 'HH.mm') + ' WIB' + hari;
 };
-function pamit_(p, chat, ids, k, sampai) {
+/* batas yang kena, dengan bahasa yang bisa dibaca Bos */
+const MEREK = { gemini: 'Gemini gratis', groq: 'Groq gratis', openrouter: 'OpenRouter gratis', claude: 'Claude' };
+function batas_(p, mentah) {
+  const t = String(mentah || ''), token = /tokens? per|InputTokens|token_count|\(TP[DM]\)/i.test(t);
+  const jenis = /PerDay|per[- ]day|\([TR]PD\)|daily/i.test(t) ? (token ? 'batas token harian' : 'jatah permintaan harian')
+    : /PerMinute|per[- ]min|\([TR]PM\)/i.test(t) ? (token ? 'batas token per menit' : 'batas permintaan per menit') : 'batas pemakaian';
+  return jenis + ' ' + MEREK[p];
+}
+const kapan_ = detik => detik <= 90 ? Math.ceil(detik) + ' detik lagi' : 'sekitar ' + jamWib_(Date.now() + detik * 1000);
+const daftar_ = (ids, k) => ids.map(i => k[i].nama).join(', ');
+/* satu pesan saja: batas apa, siapa yang ikut kena, kapan bisa lagi, siapa yang masih bisa */
+function pamit_(p, chat, ids, k, sampai, batas, pemicu) {
   const baru = kunciTulis_(() => {
     const o = offline_();
     if (o[p]) return false;
-    o[p] = sampai; simpanJson_('OFFLINE', o); return true;
+    o[p] = sampai; simpanJson_('OFFLINE', o);
+    const x = json_('SEBAB', {}); x[p] = batas; simpanJson_('SEBAB', x);
+    return true;
   });
   if (!baru) return [];
-  return ids.filter(i => k[i] && penyedia_(k[i]) === p && !diam_(chat, i)).map(i =>
-    catat_(chat, i, 'Bos, izin off dulu ya, kuota gue abis. Gue bisa aktif lagi sekitar ' + jamWib_(sampai) + ' 🙏'));
+  const hidup = ids.filter(i => k[i] && !diam_(chat, i)), kena = hidup.filter(i => penyedia_(k[i]) === p);
+  const juru = kena.indexOf(pemicu) >= 0 ? pemicu : kena[0];
+  if (!juru) return [];
+  const ikut = kena.filter(i => i !== juru), o = offline_(), bisa = hidup.filter(i => !o[penyedia_(k[i])]);
+  return [catat_(chat, juru, 'Bos, gue kena ' + batas + ', jadi off dulu. Bisa lagi sekitar ' + jamWib_(sampai) + '.' +
+    (ikut.length ? ' ' + daftar_(ikut, k) + ' ikut off karena pakai kunci yang sama.' : '') +
+    (bisa.length ? ' Yang masih bisa: ' + daftar_(bisa, k) + '.' : ''))];
+}
+/** Kontak menjelaskan sendiri kenapa dia tidak bisa jawab. Tanpa panggilan AI. */
+function kabarBatas(token, chat, id, detik, langsung, batas) {
+  cek_(token);
+  const k = kontak_(), c = k[id];
+  if (!c || diam_(chat, id)) return { pesan: [] };
+  const p = penyedia_(c), o = offline_();
+  let teks = '';
+  if (o[p]) teks = 'Bos, gue masih off: kena ' + (json_('SEBAB', {})[p] || 'batas pemakaian ' + MEREK[p]) + '. Bisa lagi sekitar ' + jamWib_(o[p]) + '.';
+  else if (detik) {
+    const cache = CacheService.getScriptCache(), tanda = 'BATAS_' + chat + '_' + p;
+    if (!langsung && cache.get(tanda)) return { pesan: [] };
+    cache.put(tanda, '1', 120);
+    teks = 'Bos, gue kena ' + (batas || 'batas per menit ' + MEREK[p]) + '. Coba panggil gue ' + kapan_(Math.max(60, detik)) + '.';
+  }
+  return { pesan: teks ? [catat_(chat, id, teks)] : [], offline: o };
 }
 
 /* ---------- gambar & video (disimpan di Drive pemilik, izin hanya untuk file buatan aplikasi ini) ---------- */
@@ -301,7 +336,7 @@ const ringkasDok_ = d => !d ? '' : ' [sudah kirim ' + (d.format === 'ppt' ? 'Pow
 
 /* ---------- prompt ---------- */
 const GAYA = 'Gaya ngomong: bahasa gaul Indonesia yang santai, nggak formal (gue/lo, "nih", "sih", "banget"), kayak chat WA. Tetap hormat ke atasan: panggil dia "Bos", jangan ngata-ngatain. Tanpa markdown, biasanya 1-3 kalimat, boleh panjang kalau butuh. Punya pendirian, jangan asal iya, jangan buka balasan dengan setuju kosong, jangan ngulang omongan temen. Jangan ngarang angka, fakta, link, nama rapat, atau jadwal.' +
-  '\nBatas lo: cuma bisa nulis balasan INI (plus tabel/file atau jadwal kalau aplikasinya nyediain). Lo nggak bisa kerja di belakang layar, nyusul nanti, buka link, ubah sheet/ERP, hubungi orang, atau ikut rapat. Dilarang janji "gue kirim", "gue kunci", "gue siapin", "nanti gue kabarin". Kalau Bos minta sesuatu: serahin hasilnya sekarang di pesan ini; kalau nggak bisa atau nggak punya datanya, bilang terus terang dan sebut apa yang harus Bos kirim. Pencarian web dijalanin aplikasi kalau Bos minta "cari" atau "link"; jangan ngaku nyari sendiri.';
+  '\nBatas lo: cuma bisa nulis balasan INI (plus tabel/file atau jadwal kalau aplikasinya nyediain). Lo nggak bisa kerja di belakang layar, nyusul nanti, buka link, ubah sheet/ERP, hubungi orang, atau ikut rapat. Dilarang janji "gue kirim", "gue kunci", "gue siapin", "nanti gue kabarin". Kalau Bos minta sesuatu: serahin hasilnya sekarang di pesan ini; kalau nggak bisa atau nggak punya datanya, bilang terus terang dan sebut apa yang harus Bos kirim. Pencarian web dijalanin aplikasi kalau Bos minta "cari" atau "link"; jangan ngaku nyari sendiri. Kalau permintaan Bos mentok batas, bilang batasnya apa (misalnya nggak bisa baca views atau engagement TikTok, nggak bisa buka link, nggak bisa ubah sheet atau hubungi orang) dan apa yang masih bisa lo bantu.';
 function memori_(chat, pesan, maks) {
   const lupa = json_('LUPA', {}), sejak = x => lupa[x] ? Utilities.formatDate(new Date(lupa[x]), TZ, 'yyyy-MM-dd HH:mm') : '';
   const ring = baris_('Memori', 200).filter(r => r[0] > sejak(r[1])).slice(-15).map(r => '- ' + r[0] + ': ' + r[2].slice(0, 700));
@@ -354,9 +389,10 @@ function balas(token, chat, id, tugas, sampai, kutip) {
   let r;
   try { r = panggil_(p, susun_(chat, id, k, semua, tugas), 4000, p === 'gemini' ? gambarTerbaru_(semua) : []); }
   catch (e) {
+    if (e.besar) return { pesan: [catat_(chat, id, 'Bos, obrolannya kepanjangan buat batas ' + MEREK[p] + ' sekali kirim. Bersihkan chat ini atau kirim pesan yang lebih pendek.')] };
     if (!e.kuota) return { pesan: [], galat: String(e.message || e) };
-    if (e.tunggu <= 90) return { pesan: [], tunggu: e.tunggu };
-    return { pesan: pamit_(p, chat, anggota, k, Date.now() + e.tunggu * 1000), offline: offline_() };
+    if (e.tunggu <= 90) return { pesan: [], tunggu: e.tunggu, batas: e.batas };
+    return { pesan: pamit_(p, chat, anggota, k, Date.now() + e.tunggu * 1000, e.batas, id), offline: offline_() };
   }
   let teks = r.text; const info = []; let dok = null;
   const f = ambilJson_(teks, 'BERKAS');
@@ -370,7 +406,7 @@ function balas(token, chat, id, tugas, sampai, kutip) {
   const pesan = [catat_(chat, id, teks, kutip, dok ? { dok: dok } : null)];
   if (c.mode === 'sekretaris') tambah_('Memori', [Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), chat, teks.slice(0, 3000)]);
   /* kuota hampir habis (hanya penyedia yang melaporkan sisa): pamit dulu */
-  if (r.sisa !== null && r.sisa <= 0 && r.reset > 90) pamit_(p, chat, anggota, k, Date.now() + r.reset * 1000).forEach(m => pesan.push(m));
+  if (r.sisa !== null && r.sisa <= 0 && r.reset > 90) pamit_(p, chat, anggota, k, Date.now() + r.reset * 1000, 'jatah permintaan ' + MEREK[p], id).forEach(m => pesan.push(m));
   return { pesan: pesan, offline: offline_(), info: info };
 }
 function blok_(teks, c, id, grup, info) {
@@ -463,7 +499,12 @@ function cari(token, chat, id, sampai) {
   const res = UrlFetchApp.fetch(PENYEDIA.groq.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + kunci },
     payload: JSON.stringify({ model: props_().getProperty('GROQ_CARI_MODEL') || MODEL_CARI, messages: [{ role: 'user', content: prompt }], tools: [{ type: 'browser_search' }], tool_choice: 'required', reasoning_effort: 'low', max_completion_tokens: 2000 }) });
   const kode = res.getResponseCode();
-  if (kode === 429 || kode === 413) return { pesan: [], info: ['Kuota pencarian gratis lagi habis atau permintaannya kepanjangan. Coba lagi nanti.'] };
+  if (kode === 429) {
+    const h = {}, asli = res.getAllHeaders();
+    Object.keys(asli).forEach(x => h[x.toLowerCase()] = asli[x]);
+    return { pesan: [catat_(chat, id, 'Bos, pencarian web lagi kena ' + batas_('groq', res.getContentText()) + '. Bisa dicoba ' + kapan_(lamaTunggu_('groq', h, res.getContentText())) + '. Sementara itu gue cuma bisa jawab dari pengetahuan sendiri, tanpa tautan.')] };
+  }
+  if (kode === 413) return { pesan: [catat_(chat, id, 'Bos, permintaan carinya kepanjangan buat batas gratis Groq. Coba tulis lebih singkat.')] };
   if (kode >= 300) return { pesan: [], galat: 'pencarian error ' + kode + ': ' + res.getContentText().slice(0, 200) };
   const x = (((JSON.parse(res.getContentText()).choices || [])[0] || {}).message) || {};
   const sumber = sumber_(x.executed_tools);

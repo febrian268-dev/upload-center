@@ -268,7 +268,7 @@ function bubble(c,m){
 function head(){
  const c=D.chats[cur];paintAv($("hav"),cur);$("name").textContent=title(cur);
  const st=status(cur);$("sub").textContent=st||(c.type==="dm"?(off(cur)?"offline sampai "+jam(off(cur)):"online"):c.members.map(k=>nama(k)+(diam(cur,k)?" (diam)":off(k)?" (off)":"")).join(", "));
- $("sub").className=st?"typing-on":"";$("btnStop").hidden=!runs[cur];$("btnSimpul").hidden=c.type!=="group"||!c.msgs.length;$("btnSimpul").disabled=!!runs[cur];
+ $("sub").className=st?"typing-on":"";$("inp").placeholder=c.type==="group"?"Sebut nama = cuma dia yang jawab":"Ketik pesan";$("btnStop").hidden=!runs[cur];$("btnSimpul").hidden=c.type!=="group"||!c.msgs.length;$("btnSimpul").disabled=!!runs[cur];
 }
 function draw(bottom){
  const c=D.chats[cur],m=$("msgs"),near=m.scrollHeight-m.scrollTop-m.clientHeight<120,pos=m.scrollTop;m.textContent="";
@@ -293,8 +293,9 @@ async function bicara(id,run,k,tugas,sampai,kutip,cariWeb){
  run.typing.add(k);refresh(id);
  try{
   let r=cariWeb?await api("cari",id,k,sampai||""):await api("balas",id,k,tugas,sampai||"",kutip||"");
+  if(r.tunggu)note(nama(k)+" kena "+(r.batas||"batas per menit")+", nunggu "+Math.ceil(r.tunggu)+" detik…",id);
   for(let coba=0;r.tunggu&&coba<2;coba++){await tidur(r.tunggu*1000);if(run.batal)return false;r=await api("balas",id,k,tugas,sampai||"",kutip||"")}
-  if(r.tunggu){note(nama(k)+" kena batas per menit, coba lagi bentar.",id);return false}
+  if(r.tunggu)r=await api("kabarBatas",id,k,r.tunggu,D.chats[id].type==="dm"||/nge-tag/.test(tugas),r.batas||"");
   if(r.offline)D.offline=r.offline;
   if(r.galat){note(nama(k)+": "+r.galat,id);return false}
   for(const m of r.pesan){
@@ -308,6 +309,35 @@ async function bicara(id,run,k,tugas,sampai,kutip,cariWeb){
   return r.pesan.length>0;
  }finally{run.typing.delete(k);refresh(id)}
 }
+/* siapa yang disapa: "semua" -> semua; nama disebut -> cuma dia */
+function disapa(orang,teks){
+ const t=teks.toLowerCase().replace(/\b(dunia|alam)\s+maya\b/g," ").replace(/\bsari[- ](sari|pati|kurma|kunyit|temulawak|jahe|buah|lemon|daun|apel|kedelai|madu|jamu|herbal)\w*/g," ");
+ const semua=/@(all|semua|tim)\b|\bkalian\b|\bguys\b|^\s*(halo |hai |oke |ayo )?(semua(nya)?|tim)\s*[,!:]|\b(semua(nya)?|tim)\s+(coba |tolong |harus |boleh )?(ikut|jawab|respon|bales|balas|diskusi|komen|gabung|kumpul|kasih)\w*|\b(menurut|halo|hai|woy)\s+semua(nya)?\b/.test(t);
+ const kena=[];
+ for(const o of orang){
+  const n=o.nama.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),ragam=[n];
+  if(o.id==="groq")ragam.push("groq");
+  let pos=t.search(new RegExp("(^|[^a-z0-9])@?("+ragam.join("|")+")(?![a-z0-9])"));
+  /* panggilan pendek: "ris, ..." atau "... gimana rak?" */
+  if(pos<0&&o.nama.length>=4){const p=n.slice(0,3);pos=t.search(new RegExp("^\\s*"+p+"\\s*,|(,|\\b(gimana|menurutmu|coba|ya|dong|deh))\\s+"+p+"\\s*[?!.]*$"))}
+  if(pos<0&&o.mode==="tag")pos=t.search(/@hr\b|^\s*hr\s*[,:]/);
+  if(pos>=0)kena.push([pos,o.id]);
+ }
+ return{semua,ids:kena.sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+}
+/* mode hemat: tanpa sebut nama, cukup satu orang yang paling cocok */
+function satuOrang(id,teks){
+ const c=D.chats[id],ada=c.members.filter(k=>D.kontak[k]&&!diam(id,k)&&!off(k)),t=teks.toLowerCase();
+ const bidang=[[/jadwal|ingatkan|agenda/,/asisten/i],[/\b(data|angka|metrik|views|laporan|tabel|excel)\w*/,/data|metrik/i],[/\b(marketing|konten|iklan|hook|pembeli|jualan|promo)\w*/,/marketing/i],[/\b(kode|coding|aplikasi|web|bug|script|desain)\w*/,/coding|ui/i],[/\b(riset|tren|referensi|kompetitor)\w*/,/riset/i]];
+ for(const[a,b]of bidang)if(a.test(t)){const k=ada.find(x=>b.test(D.kontak[x].peran));if(k)return k}
+ const debat=ada.filter(k=>D.kontak[k].mode==="debat"),akhir=[...c.msgs].reverse().find(m=>debat.includes(m.who));
+ return akhir?akhir.who:debat[0]||ada[0]||c.members[0];
+}
+/* kontak yang lagi kena batas menjelaskan sendiri */
+async function kabar(id,run,k){
+ const r=await api("kabarBatas",id,k,0,true,"");if(run.batal)return;
+ D.chats[id].msgs.push(...r.pesan);if(!r.pesan.length)note(nama(k)+" lagi offline sampai "+jam(off(k)),id);else refresh(id);
+}
 /* Bos minta cari/link/referensi -> satu orang cari di web */
 const MINTA_CARI=/\b(di)?(cari(in|kan)\w*|googling|browsing|search\w*|riset(in|kan))\b|\b(cari|cek|riset)\b.{0,40}\b(link|tautan|referensi|sumber|artikel|berita|tren|contoh|web|internet|google)(nya)?\b|\b(kirim|minta|mana|butuh|kasih|bagi|share|serta(in|kan))\w*\b.{0,40}\b(link|tautan|referensi|sumber|artikel)(nya)?\b|\b(link|tautan|referensi|sumber)(nya)?\s+(mana|dong)\b/i;
 const mintaCari=(t,k)=>MINTA_CARI.test(t)&&(D.kontak[k].mode!=="asisten"||/\b(web|internet|google|googling|link|tautan)\b/i.test(t));
@@ -318,8 +348,9 @@ async function jalankan(id,fn){
  if(runs[id]===run){delete runs[id];refresh(id)}
 }
 const cari=(c,mode)=>c.members.filter(k=>D.kontak[k]&&D.kontak[k].mode===mode);
-async function diskusi(id,run,sampai){
- const c=D.chats[id],debat=cari(c,"debat");
+async function diskusi(id,run,sampai,semua){
+ /* diminta semua: HR dan asisten ikut jawab juga */
+ const c=D.chats[id],debat=semua?c.members.filter(k=>D.kontak[k]&&["debat","tag","asisten"].includes(D.kontak[k].mode)):cari(c,"debat");
  const antri=[...debat];
  const minta=(c.msgs.filter(m=>m.who==="bos").pop()||{}).text||"";
  if(MINTA_CARI.test(minta)){
@@ -328,7 +359,7 @@ async function diskusi(id,run,sampai){
   if(pencari){await bicara(id,run,pencari,"","","",true);const j=antri.indexOf(pencari);if(j>=0)antri.splice(j,1);sampai=""}
  }
  let ke=0;
- const kerja=async()=>{while(antri.length&&!run.batal){const boleh=ke++>1;await bicara(id,run,antri.shift(),"Jawab pesan terakhir Bos dari sudut lo sendiri. Maksimal 3 kalimat kecuali diminta data atau tabel."+(boleh?" Kalau nggak ada hal baru buat ditambahin, balas persis: LEWAT":""),sampai)}};
+ const kerja=async()=>{while(antri.length&&!run.batal){const boleh=ke++>1&&!semua;await bicara(id,run,antri.shift(),"Jawab pesan terakhir Bos dari sudut lo sendiri. Maksimal 3 kalimat kecuali diminta data atau tabel."+(boleh?" Kalau nggak ada hal baru buat ditambahin, balas persis: LEWAT":""),sampai)}};
  await Promise.all([kerja(),kerja()]);
  let n=0;
  while(!run.batal&&n<D.opsi.debat){
@@ -359,7 +390,8 @@ function perintahDiam(c,teks){
  const kena=x=>orang.filter(k=>new RegExp("(^|[\\s,&@])"+esc(nama(k))+"($|[\\s,&])").test(x||""));
  let ids=/\bsemua(nya)?\b/.test(siapa)?orang:kena(siapa);
  const sisakan=kena(bukan);ids=ids.filter(k=>!sisakan.includes(k));
- return ids.length?{ids,ya,hanya:t.slice(m[0].length).replace(/^[\s.,!]+/,"")===""}:null;
+ const sisa=t.slice(m[0].length).replace(/^[\s.,!]+/,"");
+ return ids.length?{ids,ya,sisa,hanya:sisa===""}:null;
 }
 async function aturDiam(id,ids,ya){
  D.chats[id].diam=await api("diamkan",id,ids,ya);
@@ -376,17 +408,19 @@ function kirim(text,f){
   delete temp.kirim;if(f){media.set(temp.id,temp.node);urls.set(temp.id,f.url);if(f.baca&&!temp.b.desk)note("Isi file belum bisa dibaca AI (Gemini gagal atau kuotanya habis).",id)}
   if(f&&!f.baca&&!text){note("File tersimpan dan tidak dibaca AI.",id);return refresh(id)}
   refresh(id);
-  const lapor=k=>{if(off(k))note(nama(k)+" lagi offline sampai "+jam(off(k)),id)};
-  if(c.type==="dm"){if(mintaCari(text,id))return bicara(id,run,id,"",temp.id,"",true);lapor(id);return bicara(id,run,id,"Bales pesan terakhir Bos.")}
+  if(c.type==="dm"){if(mintaCari(text,id))return bicara(id,run,id,"",temp.id,"",true);if(off(id))return kabar(id,run,id);return bicara(id,run,id,"Bales pesan terakhir Bos.")}
   const atur=f?null:perintahDiam(c,text);
   if(atur){await aturDiam(id,atur.ids,atur.ya);if(atur.hanya)return}
-  const kecil=text.toLowerCase();
-  const tag=c.members.filter(k=>kecil.includes("@"+nama(k).toLowerCase())||(D.kontak[k].mode==="tag"&&kecil.includes("@hr")));
-  if(tag.length){let dicari=false;for(const k of tag){
+  const orang=c.members.filter(k=>D.kontak[k]).map(k=>({id:k,nama:nama(k),mode:D.kontak[k].mode}));
+  const sapa=disapa(orang,atur?atur.sisa:text);
+  let tuju=sapa.semua?[]:sapa.ids;
+  if(!sapa.semua&&!tuju.length&&D.opsi.debat<0)tuju=[satuOrang(id,text)];
+  if(tuju.length){let dicari=false;for(const k of tuju){
     if(diam(id,k)){note(nama(k)+" lagi lo diamkan. Ketik \""+nama(k)+" on\" dulu.",id);continue}
     if(!dicari&&mintaCari(text,k)){dicari=true;await bicara(id,run,k,"",temp.id,"",true);continue}
-    lapor(k);await bicara(id,run,k,"Bos nge-tag lo. Jawab.")}return}
-  await diskusi(id,run,temp.id);
+    if(off(k)){await kabar(id,run,k);continue}
+    await bicara(id,run,k,"Bos nge-tag lo. Jawab.")}return}
+  await diskusi(id,run,temp.id,sapa.semua);
  });
 }
 const MAKS=14*1048576;let lampiran=null,menyiapkan=false;
@@ -521,7 +555,7 @@ $("btnDel").onclick=()=>{const id=cur;dialog("Bersihkan chat ini?",d=>{d.append(
 $("btnSet").onclick=()=>dialog("Pengaturan",d=>{
  const w=select(d,"Warna aplikasi (di perangkat ini)",TEMA,tema);w.onchange=()=>pakaiTema(w.value);
  const p=text(d,"Tentang kamu (dibaca semua kontak). Jangan isi sandi atau data pelanggan.",D.profil,6000,6);
- const n=select(d,"Panjang debat",{2:"Pendek",4:"Singkat",12:"Normal",25:"Panjang",60:"Sampai selesai (maks. 60)"},D.opsi.debat);
+ const n=select(d,"Panjang debat",{"-1":"Hemat: tanpa sebut nama, satu orang saja",2:"Pendek",4:"Singkat",12:"Normal",25:"Panjang",60:"Sampai selesai (maks. 60)"},D.opsi.debat);
  const j=select(d,"Jeda balasan",{0.4:"Cepat",1:"Natural",1.8:"Santai"},D.opsi.jeda),s=check(d,"Sekretaris menyimpulkan otomatis",D.opsi.simpul);
  d.append(el("p","note","Kunci terisi: "+(Object.keys(D.ada).filter(k=>D.ada[k]).join(", ")||"belum ada")));
  return()=>({profil:p.value.trim(),debat:Number(n.value),jeda:Number(j.value),simpul:s.checked});
